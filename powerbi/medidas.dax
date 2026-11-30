@@ -50,12 +50,15 @@ VAR _fim = MAX ( Curva[capture_date] )
 RETURN
     CALCULATE ( [Índice de Tarifa], DATESINPERIOD ( DataCaptura[date_day], _fim - 7, -7, DAY ) )
 
+// Sem dados em uma das semanas, devolve vazio: BLANK() - x vale -x no DAX e
+// mostraria uma variação que não existe.
 Variação do Índice (7 dias) =
 VAR _fim = MAX ( Curva[capture_date] )
 VAR _atual =
     CALCULATE ( [Índice de Tarifa], DATESINPERIOD ( DataCaptura[date_day], _fim, -7, DAY ) )
+VAR _anterior = [Índice de Tarifa 7 dias antes]
 RETURN
-    _atual - [Índice de Tarifa 7 dias antes]
+    IF ( NOT ISBLANK ( _atual ) && NOT ISBLANK ( _anterior ), _atual - _anterior )
 
 // Índice só para saídas com a curva de antecedência completa: depois de 60
 // dias do início das capturas e até a última captura. Saídas fora disso só
@@ -110,8 +113,12 @@ RETURN
 
 // Índice convertido em diferença percentual, para gráficos de colunas que
 // divergem a partir de zero. Positivo: o mercado está mais caro que nós.
+// Sem índice (nenhuma linha comparável), devolve vazio: BLANK() - 1 vale -1
+// no DAX e apareceria como -100%.
 Diferença do Mercado =
-[Índice de Tarifa] - 1
+VAR _indice = [Índice de Tarifa]
+RETURN
+    IF ( NOT ISBLANK ( _indice ), _indice - 1 )
 
 // Cor de fundo por regra (verde abaixo do mais barato, vermelho acima), usada
 // na matriz rota x antecedência. Oculta no modelo.
@@ -166,12 +173,7 @@ CALCULATE (
 // Média de mudanças por saída: mostra quem pratica precificação dinâmica.
 // Perto de zero: tarifa fixa.
 Mudanças por Saída =
-DIVIDE (
-    [Mudanças de Tarifa],
-    COUNTROWS (
-        SUMMARIZE ( Periodo, Periodo[competitor_id], Periodo[route_id], Periodo[class_code], Periodo[departure_at] )
-    )
-)
+DIVIDE ( [Mudanças de Tarifa], DISTINCTCOUNT ( Periodo[departure_key] ) )
 
 Variação Média por Mudança =
 CALCULATE (
@@ -190,8 +192,8 @@ RETURN
         ISBLANK ( _i ), "Sem dados comparáveis no período",
         // abaixo de meio décimo de ponto percentual, o FORMAT mostraria 0,0%
         ABS ( _i - 1 ) < 0.0005, "Paridade com o mercado",
-        _i > 1, "Mercado " & FORMAT ( _i - 1, "0.0%" ) & " mais caro que nós",
-        "Mercado " & FORMAT ( 1 - _i, "0.0%" ) & " mais barato que nós"
+        _i > 1, "Mercado " & FORMAT ( _i - 1, "0.0%", "pt-BR" ) & " mais caro que nós",
+        "Mercado " & FORMAT ( 1 - _i, "0.0%", "pt-BR" ) & " mais barato que nós"
     )
 
 // Data dos dados mais recentes, independente dos filtros da página (sem o

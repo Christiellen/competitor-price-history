@@ -5,7 +5,7 @@
     "x": 32,
     "y": 24,
     "z": 0,
-    "height": 115,
+    "height": 112,
     "width": 1856,
     "tabOrder": 0
   },
@@ -51,7 +51,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "35D"
+                  "Value": "28D"
                 }
               }
             },
@@ -178,7 +178,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Visão Geral  -  Inteligência de Preços'"
+                  "Value": "'Visão geral  -  Inteligência de Preços'"
                 }
               }
             },
@@ -196,7 +196,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "18D"
+                  "Value": "22D"
                 }
               }
             },

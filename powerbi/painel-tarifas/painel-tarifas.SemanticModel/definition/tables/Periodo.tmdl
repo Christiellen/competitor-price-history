@@ -63,7 +63,7 @@ table Periodo
 
 	column price
 		dataType: double
-		formatString: #,0.00
+		formatString: \R$ #,0.00;-\R$ #,0.00;\R$ #,0.00
 		lineageTag: 41a48328-3b26-4748-bfc9-8331d39de808
 		summarizeBy: sum
 		sourceColumn: price
@@ -158,7 +158,7 @@ table Periodo
 
 	column pct_change_from_previous
 		dataType: double
-		formatString: 0.0%
+		formatString: +0.0%;-0.0%;0.0%
 		lineageTag: 67d389e7-18c7-4dd0-aab6-cae5ea4dd6c7
 		summarizeBy: sum
 		sourceColumn: pct_change_from_previous
@@ -196,6 +196,14 @@ table Periodo
 
 		annotation SummarizationSetBy = Automatic
 
+	column Esgotado
+		dataType: string
+		lineageTag: 5e46c7a8-2bd1-4566-b124-828d6154d358
+		summarizeBy: none
+		sourceColumn: Esgotado
+
+		annotation SummarizationSetBy = Automatic
+
 	partition Periodo = m
 		mode: import
 		source =
@@ -203,9 +211,14 @@ table Periodo
 				    Fonte = GoogleBigQuery.Database([Implementation="2.0", BillingProject="competitor-price-history"]),
 				    #"competitor-price-history_Database" = Fonte{[Name="competitor-price-history",Kind="Database"]}[Data],
 				    dev_marts_Schema = #"competitor-price-history_Database"{[Name="dev_marts",Kind="Schema"]}[Data],
-				    fct_fare_interval_Table = dev_marts_Schema{[Name="fct_fare_interval",Kind="Table"]}[Data]
+				    fct_fare_interval_Table = dev_marts_Schema{[Name="fct_fare_interval",Kind="Table"]}[Data],
+				    #"Coluna Duplicada" = Table.DuplicateColumn(fct_fare_interval_Table, "is_sold_out", "is_sold_out - Copiar"),
+				    #"Colunas Renomeadas" = Table.RenameColumns(#"Coluna Duplicada",{{"is_sold_out - Copiar", "Esgotado"}}),
+				    #"Tipo Alterado" = Table.TransformColumnTypes(#"Colunas Renomeadas",{{"Esgotado", type text}}),
+				    #"Valor Substituído" = Table.ReplaceValue(#"Tipo Alterado","false","Não",Replacer.ReplaceText,{"Esgotado"}),
+				    #"Valor Substituído1" = Table.ReplaceValue(#"Valor Substituído","true","Sim",Replacer.ReplaceText,{"Esgotado"})
 				in
-				    fct_fare_interval_Table
+				    #"Valor Substituído1"
 
 	annotation PBI_NavigationStepName = Navegação
 

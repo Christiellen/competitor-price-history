@@ -39,8 +39,9 @@ table _Medidas
 			VAR _fim = MAX ( Curva[capture_date] )
 			VAR _atual =
 			    CALCULATE ( [Índice de Tarifa], DATESINPERIOD ( DataCaptura[date_day], _fim, -7, DAY ) )
+			VAR _anterior = [Índice de Tarifa 7 dias antes]
 			RETURN
-			    _atual - [Índice de Tarifa 7 dias antes]
+			    IF ( NOT ISBLANK ( _atual ) && NOT ISBLANK ( _anterior ), _atual - _anterior )
 		formatString: +0.000;-0.000;0.000
 		displayFolder: Visão geral
 		lineageTag: f4069d34-9c0a-4edc-ac40-3bac83b35e72
@@ -65,12 +66,12 @@ table _Medidas
 
 	/// Soma exata das tarifas dividida pelas saídas com tarifa (não a média das médias de cada linha). Mesmas fórmulas de our_avg_fare e market_avg_fare no dbt.
 	measure 'Nossa Tarifa Média' = DIVIDE ( SUM ( Curva[our_fare_sum] ), SUM ( Curva[our_priced_departures] ) )
-		formatString: #,0.00
+		formatString: \R$ #,0.00;-\R$ #,0.00;\R$ #,0.00
 		displayFolder: Curva de antecedência
 		lineageTag: 825b703b-d69a-4ce1-ad26-da9ca3db6dd0
 
 	measure 'Tarifa Média do Mercado' = DIVIDE ( SUM ( Curva[market_fare_sum] ), SUM ( Curva[market_priced_departures] ) )
-		formatString: #,0.00
+		formatString: \R$ #,0.00;-\R$ #,0.00;\R$ #,0.00
 		displayFolder: Curva de antecedência
 		lineageTag: 8ee9bda0-fea9-4a7d-9426-b7b549118844
 
@@ -113,7 +114,7 @@ table _Medidas
 		lineageTag: 7e5370f0-ea4f-4c23-8170-60427848dd0c
 
 	measure 'Tarifa Média' = AVERAGE ( Tarifa[price] )
-		formatString: #,0.00
+		formatString: \R$ #,0.00;-\R$ #,0.00;\R$ #,0.00
 		displayFolder: Concorrentes
 		lineageTag: 2055a3ad-e83b-496c-836e-381ebbc2e1a8
 
@@ -141,13 +142,7 @@ table _Medidas
 		lineageTag: 0aa6fc80-528c-4a61-971d-642934cc0eed
 
 	/// Média de mudanças por saída: mostra quem pratica precificação dinâmica. Perto de zero: tarifa fixa.
-	measure 'Mudanças por Saída' =
-			DIVIDE (
-			    [Mudanças de Tarifa],
-			    COUNTROWS (
-			        SUMMARIZE ( Periodo, Periodo[competitor_id], Periodo[route_id], Periodo[class_code], Periodo[departure_at] )
-			    )
-			)
+	measure 'Mudanças por Saída' = DIVIDE ( [Mudanças de Tarifa], DISTINCTCOUNT ( Periodo[departure_key] ) )
 		formatString: 0.00
 		displayFolder: Concorrentes
 		lineageTag: 1338ad73-a4af-4a03-bc38-44a1fd6c8eb3
@@ -157,7 +152,7 @@ table _Medidas
 			    AVERAGE ( Periodo[pct_change_from_previous] ),
 			    NOT ISBLANK ( Periodo[previous_price] )
 			)
-		formatString: 0.0%
+		formatString: +0.0%;-0.0%;0.0%
 		displayFolder: Concorrentes
 		lineageTag: efb56075-4091-41ca-ac85-44af55f06f23
 
@@ -168,8 +163,8 @@ table _Medidas
 			        TRUE (),
 			        ISBLANK ( _i ), "Sem dados comparáveis no período",
 			        ABS ( _i - 1 ) < 0.0005, "Paridade com o mercado",
-			        _i > 1, "Mercado " & FORMAT ( _i - 1, "0.0%" ) & " mais caro que nós",
-			        "Mercado " & FORMAT ( 1 - _i, "0.0%" ) & " mais barato que nós"
+			        _i > 1, "Mercado " & FORMAT ( _i - 1, "0.0%", "pt-BR" ) & " mais caro que nós",
+			        "Mercado " & FORMAT ( 1 - _i, "0.0%", "pt-BR" ) & " mais barato que nós"
 			    )
 		displayFolder: Textos dinâmicos
 		lineageTag: a0ed46fd-7517-4646-94e9-7bb6623cd9a2
@@ -201,9 +196,10 @@ table _Medidas
 		lineageTag: 3efafd4b-62ed-43b7-adb6-c12aeff3704d
 
 	measure 'Diferença do Mercado' =
-			
-			[Índice de Tarifa] - 1
-		formatString: 0.0%;-0.0%;0.0%
+			VAR _indice = [Índice de Tarifa]
+			RETURN
+			    IF ( NOT ISBLANK ( _indice ), _indice - 1 )
+		formatString: +0.0%;-0.0%;0.0%
 		displayFolder: Visão geral
 		lineageTag: 07802a10-c5c4-4884-a327-a82ab202a77c
 

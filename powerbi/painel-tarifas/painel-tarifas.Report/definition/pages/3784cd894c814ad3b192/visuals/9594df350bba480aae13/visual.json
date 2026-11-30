@@ -68,12 +68,11 @@
                       "Entity": "Periodo"
                     }
                   },
-                  "Property": "is_sold_out"
+                  "Property": "Esgotado"
                 }
               },
-              "queryRef": "Periodo.is_sold_out",
-              "nativeQueryRef": "Esgotado",
-              "displayName": "Esgotado"
+              "queryRef": "Periodo.Esgotado",
+              "nativeQueryRef": "Esgotado"
             },
             {
               "field": {
@@ -374,20 +373,6 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "140D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "Periodo.is_sold_out"
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Literal": {
                   "Value": "434.8935472984104D"
                 }
               }
@@ -430,13 +415,27 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "160D"
+                  "Value": "190.63830924020664D"
                 }
               }
             }
           },
           "selector": {
             "metadata": "Periodo.pct_change_from_previous"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "117.47413205514391D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "Periodo.Esgotado"
           }
         }
       ]
@@ -651,20 +650,6 @@
         "type": "Advanced"
       },
       {
-        "name": "d2cfe57c423de26c579a",
-        "field": {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "Periodo"
-              }
-            },
-            "Property": "is_sold_out"
-          }
-        },
-        "type": "Categorical"
-      },
-      {
         "name": "06307211d2d641d670a7",
         "field": {
           "Column": {
@@ -719,6 +704,20 @@
           }
         },
         "type": "Advanced"
+      },
+      {
+        "name": "bb5aac45a0701e33209f",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "Periodo"
+              }
+            },
+            "Property": "Esgotado"
+          }
+        },
+        "type": "Categorical"
       }
     ]
   }

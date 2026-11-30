@@ -203,8 +203,6 @@ table Saida
 				in
 				    dim_departure_Table
 
-	changedProperty = Name
-
 	annotation PBI_NavigationStepName = Navegação
 
 	annotation PBI_ResultType = Table

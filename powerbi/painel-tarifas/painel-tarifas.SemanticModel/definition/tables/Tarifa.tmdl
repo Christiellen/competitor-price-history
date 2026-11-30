@@ -101,7 +101,7 @@ table Tarifa
 
 	column price
 		dataType: double
-		formatString: #,0.00
+		formatString: \R$ #,0.00;-\R$ #,0.00;\R$ #,0.00
 		lineageTag: 6da51340-1ebf-4a82-9ea5-1fed8819b471
 		summarizeBy: sum
 		sourceColumn: price

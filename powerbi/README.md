@@ -80,43 +80,54 @@ Ajustes de coluna:
 
 ## 3. Medidas
 
-Crie uma tabela vazia `_Medidas` (Inserir dados > OK) e cole as medidas de
-`medidas.dax`. As principais:
+O projeto `painel-tarifas/` já traz a tabela `_Medidas` com as 27 medidas, em
+pastas (Visão geral, Curva de antecedência, Esgotamento, Concorrentes, Textos
+dinâmicos, Saída (detalhe)). O arquivo `medidas.dax` tem as mesmas medidas,
+comentadas. As principais:
 
 | Medida | Leitura |
 |---|---|
-| `Índice de Tarifa` | tarifa média do mercado ÷ a nossa, na mesma antecedência. Acima de 1, estamos mais baratos |
+| `Índice de Tarifa` | tarifa média do mercado ÷ a nossa, na mesma antecedência, só nas linhas em que os dois lados têm tarifa. Acima de 1, o mercado está mais caro |
+| `Diferença do Mercado` | o índice em diferença percentual (índice - 1), para gráficos que divergem a partir de zero. Vazio quando não há comparação |
+| `Variação do Índice (7 dias)` | índice das capturas da última semana menos o da semana anterior (tempo da captura). Vazio se faltar uma das semanas |
 | `% Mais Caros que Todos` | em quanto das combinações comparáveis estamos acima de todos os concorrentes |
-| `Distância para o Mais Barato` | quanto estamos acima (ou abaixo) do concorrente mais barato |
+| `Distância para o Mais Barato` | quanto estamos acima (ou abaixo) do concorrente mais barato, comparando linha a linha |
+| `Saídas Monitoradas` | saídas únicas: `DISTINCTCOUNT ( Tarifa[departure_key] )` |
+| `Observações de Tarifa` | volume capturado: uma observação por empresa, saída e dia de captura |
 | `Taxa de Esgotamento` | sinal de demanda: quem esgota mais e com que antecedência |
 | `Mudanças por Saída` | quem pratica precificação dinâmica (perto de zero = tarifa fixa) |
-| `Vezes que Foi o Mais Barato` | quem lidera em preço |
+| `Vezes que Foi o Mais Barato` | qual concorrente lidera em preço (a nossa empresa não entra) |
+
+Medidas que podem não ter dado devolvem vazio, nunca um número calculado sobre
+vazio: no DAX, `BLANK() - 1` vale -1 e apareceria como -100%.
 
 ## 4. Páginas
 
+Todas as páginas têm cabeçalho com `Data da Última Captura` (que ignora os
+filtros) e segmentações sincronizadas de classe, rota e período da saída.
+
 **Visão geral**
-- Título dinâmico (`Título Índice`) e subtítulo (`Data da Última Captura`).
-- Cartões: `Índice de Tarifa`, `Variação do Índice (7 dias)`, `% Mais Caros que Todos`, `Saídas Monitoradas`.
-- Linha: `Índice de Tarifa` por `DataSaida[date_day]`, com linha de referência em 1.
+- Título dinâmico: `Título Índice` (mercado X% mais caro ou mais barato, ou paridade).
+- Cinco cartões: `Índice de Tarifa`, `Variação do Índice (7 dias)`, `% Mais Caros que Todos`, `Saídas Monitoradas` e `Observações de Tarifa`.
+- Linha: `Índice (saídas com curva completa)` por `DataSaida[date_day]`, com linha de paridade em 1. Só entram saídas vistas em todas as antecedências (a partir de 60 dias depois do início das capturas e até a última captura).
 - Barras: `% Mais Caros que Todos` por `Rota[city_pair]`.
-- Segmentações: classe, rota, período da saída.
 
 **Curva de antecedência**
-- Linhas: `Nossa Tarifa Média` e `Tarifa Média do Mercado` por `Curva[days_before_departure]` (eixo invertido: 60 à esquerda, 0 à direita). É o gráfico central do painel.
-- Colunas: `Índice de Tarifa` por `antecedence_band`.
-- Linhas: `Taxa de Esgotamento - Nossa` e `- Mercado` por `days_before_departure`.
-- Matriz: rota x faixa de antecedência com `Distância para o Mais Barato` (formatação condicional).
+- Linhas: `Nossa Tarifa Média` e `Tarifa Média do Mercado` por `Curva[Antecedência (eixo)]`, coluna calculada com a antecedência negativa e formato `0;0;0`, para o eixo contínuo ir de 60 dias antes (esquerda) ao dia da viagem (direita).
+- Colunas: `Diferença do Mercado` por `antecedence_band`, divergindo a partir de zero.
+- Linhas: `Taxa de Esgotamento - Nossa` e `- Mercado` pelo mesmo eixo de antecedência.
+- Matriz: rota x faixa de antecedência com `Distância para o Mais Barato`, gradiente verde (`#63BE7B`, -5%), branco (0) e vermelho (`#F8696B`, 25%).
 
 **Concorrentes**
 - Barras: `Mudanças por Saída` por empresa (revela quem tem tarifa fixa).
 - Colunas: `Vezes que Foi o Mais Barato` por empresa.
-- Dispersão: `Taxa de Esgotamento` (X) x `Tarifa Média` (Y), um ponto por empresa.
+- Dispersão: `Taxa de Esgotamento` (X) x `Tarifa Média` (Y), um ponto por empresa, com rótulos e a nossa empresa destacada. O eixo X é ampliado: as taxas são muito parecidas.
 - Matriz: empresa x classe com `Tarifa Média` e `Variação Média por Mudança`.
 
 **Saída (detalhe)**
-- Segmentações: rota, classe e data da saída com seleção única; horário (`Saida[departure_time]`) com seleção múltipla, para comparar todas as empresas do dia ou isolar uma saída.
-- Linhas em degrau: `Tarifa Média` por `DataCaptura[date_day]`, legenda = empresa.
-- Tabela de `Periodo`: empresa, `price`, `is_sold_out`, `valid_from`, `valid_to`, `days_before_departure_start`, `pct_change_from_previous`.
+- Segmentações: rota, classe e data da saída com seleção única; horário (`Saida[departure_time]`) com seleção múltipla e filtro de visual `Horário disponível no recorte = 1`, para comparar todas as empresas do dia ou isolar uma saída.
+- Linhas em degrau: `Tarifa Média` por `DataCaptura[date_day]`, legenda = empresa. Subtítulo dinâmico (`Subtítulo Evolução da Tarifa`).
+- Tabela de `Periodo`: empresa, saída, tarifa (R$), esgotado (Sim/Não, coluna criada no Power Query), desde, até (exclusive), antecedência inicial e variação.
 
 ## 5. Atualização
 

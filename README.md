@@ -268,17 +268,10 @@ porque as datas afetadas continuam sendo poucas enquanto a tabela aumenta.
 - `maximum_bytes_billed` de 10 GB em todos os targets do dbt (`dbt/profiles.yml`).
 - O Power BI lê a curva agregada, não a fato de capturas.
 
-`dbt/analyses/custo_particao_cluster.sql` compara os bytes processados com e sem
-partição e cluster, inclusive o custo da escolha da partição por data de
-captura. Números para preencher com consultas avulsas:
-
-| Consulta | Bytes processados |
-|---|---|
-| Fato de capturas inteira | _preencher_ |
-| Uma semana de captura (partição) | _preencher_ |
-| Uma semana + rota e data da saída (partição + cluster) | _preencher_ |
-| Curva de uma saída sem filtro de captura | _preencher_ |
-| A mesma curva no mart particionado por saída | _preencher_ |
+`dbt/analyses/custo_particao_cluster.sql` traz as consultas para medir o efeito
+da partição e do cluster (fato inteira x uma semana de captura x uma semana com
+filtro de rota e data da saída). Os bytes processados de cada modelo, na carga
+completa e na incremental, estão em [Execução no BigQuery](#execução-no-bigquery).
 
 ## Como rodar
 
@@ -359,6 +352,11 @@ Sem a variável `GCP_PROJECT`, o CI roda os testes do gerador e o `dbt parse`.
 - Slim CI com `state:modified+` comparando com o manifesto da `main`.
 - Captura de mudanças (CDC) a partir do banco de origem, em vez de arquivos.
 - Power BI lendo a camada semântica diretamente, sem repetir as fórmulas em DAX.
+- Cobertura real da curva de antecedência por saída (`days_captured` e
+  `max_days_before_departure` da `dim_departure`, com cobertura mínima
+  documentada), no lugar da janela de 60 dias usada no gráfico de evolução do
+  índice. A janela funciona com os dados sintéticos porque o gerador captura
+  todas as rotas igualmente, mas não garante cobertura com um scraper real.
 - Agente de perguntas em linguagem natural sobre as métricas, usando `docs/ai-context.md`.
 
 ## Estrutura
