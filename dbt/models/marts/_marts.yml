@@ -24,7 +24,9 @@ models:
           name: capture_volume_within_baseline
           arguments:
             date_column: capture_date
+            group_by: competitor_id
             lookback_days: 7
+            check_days: 7
             min_ratio: 0.5
             max_ratio: 2.0
             ignore_latest_day: true
@@ -40,7 +42,9 @@ models:
       - dbt_utils.expression_is_true:
           name: price_present_unless_sold_out
           arguments:
-            expression: "is_sold_out or price > 0"
+            # coalesce: sem ele, preço nulo numa saída não esgotada torna a
+            # expressão nula, e o teste não reprova a linha
+            expression: "is_sold_out or coalesce(price > 0, false)"
       - dbt_utils.expression_is_true:
           name: sold_out_without_price
           arguments:
@@ -172,8 +176,10 @@ models:
         owner: analytics-engineering
         grain: um período de mesma tarifa de uma saída
         ai_context: >
-          valid_to nulo significa período vigente na última captura. Para saber
-          a tarifa em uma data, use valid_from <= data e (valid_to > data ou
+          Intervalo semiaberto [valid_from, valid_to): valid_to é a data em que
+          o período seguinte começa e NÃO pertence a este período. valid_to
+          nulo significa período vigente na última captura. Para saber a
+          tarifa em uma data, use valid_from <= data e (valid_to > data ou
           valid_to nulo).
     data_tests:
       - dbt_utils.unique_combination_of_columns:
@@ -182,10 +188,18 @@ models:
       - dbt_utils.expression_is_true:
           name: fare_interval_dates_are_ordered
           arguments:
-            expression: "last_seen_date >= valid_from and (valid_to is null or valid_to >= last_seen_date)"
+            expression: "last_seen_date >= valid_from and (valid_to is null or valid_to > last_seen_date)"
     columns:
       - name: fare_interval_key
         data_tests: [unique, not_null]
+      - name: valid_from
+        description: Primeira data de captura do período (incluída).
+      - name: valid_to
+        description: >
+          Data de captura em que começa o período seguinte (excluída do
+          período: intervalo semiaberto). Nula no período vigente.
+      - name: last_seen_date
+        description: Última data de captura em que o período foi observado.
 
   - name: agg_fare_curve
     description: >
@@ -209,6 +223,13 @@ models:
       - dbt_utils.unique_combination_of_columns:
           arguments:
             combination_of_columns: [route_id, class_code, departure_date, days_before_departure]
+      # a soma exata tem de fechar com a média da linha (tolerância do arredondamento)
+      - dbt_utils.expression_is_true:
+          name: fare_sums_match_row_averages
+          arguments:
+            expression: >
+              (our_priced_departures = 0 or abs(safe_divide(our_fare_sum, our_priced_departures) - our_avg_price) <= 0.005)
+              and (market_priced_departures = 0 or abs(safe_divide(market_fare_sum, market_priced_departures) - market_avg_price) <= 0.005)
     columns:
       - name: route_id
         data_type: int64
@@ -233,14 +254,31 @@ models:
         data_type: int64
       - name: our_sold_out_departures
         data_type: int64
+      - name: our_priced_departures
+        data_type: int64
+        description: Nossas saídas com tarifa (sem as esgotadas). Denominador da tarifa média.
+        constraints: [{type: not_null}]
+      - name: our_fare_sum
+        data_type: numeric
+        description: Soma exata das nossas tarifas, sem arredondamento. Numerador da tarifa média.
+        constraints: [{type: not_null}]
       - name: our_avg_price
         data_type: numeric
+        description: Tarifa média nossa na linha, arredondada para exibição. Não use para reconstruir somas.
       - name: competitors_count
         data_type: int64
       - name: market_departures
         data_type: int64
       - name: market_sold_out_departures
         data_type: int64
+      - name: market_priced_departures
+        data_type: int64
+        description: Saídas do mercado com tarifa (sem as esgotadas). Denominador da tarifa média do mercado.
+        constraints: [{type: not_null}]
+      - name: market_fare_sum
+        data_type: numeric
+        description: Soma exata das tarifas do mercado, sem arredondamento. Numerador da tarifa média do mercado.
+        constraints: [{type: not_null}]
       - name: market_min_price
         data_type: numeric
       - name: market_avg_price

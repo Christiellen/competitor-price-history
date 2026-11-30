@@ -10,7 +10,8 @@ alucinação: qual tabela usar, como agregar e o que um valor nulo significa.
    `dbt/models/marts/_semantic.yml` (`our_avg_fare`, `market_avg_fare`,
    `price_index`, `our_sold_out_rate`, `market_sold_out_rate`). Não escreva SQL
    que tira a média de `our_avg_price`, `market_avg_price` ou `price_index`:
-   são médias por linha, e a média delas dá número errado.
+   são médias por linha, e a média delas dá número errado. Se precisar de SQL,
+   divida as somas exatas: `sum(our_fare_sum) / sum(our_priced_departures)`.
 2. **Compare sempre na mesma antecedência.** Tarifa de hoje para uma saída daqui
    a 30 dias não se compara com tarifa de uma saída de amanhã. Agrupe ou filtre
    por `days_before_departure` ou `antecedence_band`.
@@ -22,7 +23,12 @@ alucinação: qual tabela usar, como agregar e o que um valor nulo significa.
    `departure_date`. "Como o preço mudou desde segunda" é filtro em
    `capture_date`. Na dúvida, pergunte.
 5. **"Nós" é a empresa com `is_own_company = true`** em `dim_competitor`.
-6. **Fato de capturas não é para responder preço.** `fct_fare_capture` tem
+6. **Períodos de tarifa são intervalos semiabertos.** Em `fct_fare_interval`,
+   o período vale de `valid_from` (incluído) até `valid_to` (excluído: é o dia
+   em que o período seguinte começa). `valid_to` nulo = período vigente. A
+   tarifa numa data D é a do período com `valid_from <= D` e
+   (`valid_to > D` ou `valid_to` nulo).
+7. **Fato de capturas não é para responder preço.** `fct_fare_capture` tem
    várias capturas por saída no mesmo dia; serve para auditoria e qualidade.
 
 ## Onde está o significado de cada coisa
@@ -44,3 +50,4 @@ O `dbt docs generate` publica tudo isso no `target/manifest.json` e no
 | Estamos mais caros que o mercado em São Paulo - Rio na semana que vem? | `price_index` por `route__route_name`, filtro de `departure_date` na próxima semana. Abaixo de 1 = estamos mais caros. |
 | Qual concorrente esgota primeiro no feriado? | `fct_fare_snapshot_daily`, primeira `capture_date` com `is_sold_out` por empresa, nas saídas do feriado. |
 | Quantas vezes o concorrente X mudou a tarifa da saída Y? | `fct_fare_interval`: número de períodos da saída. |
+| Qual era a tarifa do concorrente X para a saída Y no dia D? | `fct_fare_interval` com `valid_from <= D and (valid_to > D or valid_to is null)`. |

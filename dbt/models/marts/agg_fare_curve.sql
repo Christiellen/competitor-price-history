@@ -27,6 +27,8 @@ ours as (
         route_id, class_code, departure_date, days_before_departure,
         count(*)                        as our_departures,
         countif(is_sold_out)            as our_sold_out_departures,
+        count(price)                    as our_priced_departures,
+        sum(price)                      as our_fare_sum,
         avg(price)                      as our_avg_price
     from snapshots
     where is_own_company
@@ -41,6 +43,8 @@ market as (
         count(distinct competitor_id)   as competitors_count,
         count(*)                        as market_departures,
         countif(is_sold_out)            as market_sold_out_departures,
+        count(price)                    as market_priced_departures,
+        sum(price)                      as market_fare_sum,
         min(price)                      as market_min_price,
         avg(price)                      as market_avg_price,
         max(price)                      as market_max_price,
@@ -59,8 +63,9 @@ joined as (
         coalesce(o.class_code, m.class_code)                       as class_code,
         coalesce(o.departure_date, m.departure_date)               as departure_date,
         coalesce(o.days_before_departure, m.days_before_departure) as days_before_departure,
-        o.our_departures, o.our_sold_out_departures, o.our_avg_price,
+        o.our_departures, o.our_sold_out_departures, o.our_priced_departures, o.our_fare_sum, o.our_avg_price,
         m.competitors_count, m.market_departures, m.market_sold_out_departures,
+        m.market_priced_departures, m.market_fare_sum,
         m.market_min_price, m.market_avg_price, m.market_max_price, m.cheapest_competitor_id
     from ours as o
     full outer join market as m
@@ -78,10 +83,17 @@ select
     {{ antecedence_band_order('days_before_departure') }}                 as antecedence_band_order,
     coalesce(our_departures, 0)                                           as our_departures,
     coalesce(our_sold_out_departures, 0)                                  as our_sold_out_departures,
+    -- somas exatas e contagem de saídas com tarifa: base das médias ponderadas
+    -- na camada semântica e no DAX (a média arredondada da linha não serve
+    -- para reconstruir a soma)
+    coalesce(our_priced_departures, 0)                                    as our_priced_departures,
+    coalesce(our_fare_sum, 0)                                             as our_fare_sum,
     round(our_avg_price, 2)                                               as our_avg_price,
     coalesce(competitors_count, 0)                                        as competitors_count,
     coalesce(market_departures, 0)                                        as market_departures,
     coalesce(market_sold_out_departures, 0)                               as market_sold_out_departures,
+    coalesce(market_priced_departures, 0)                                 as market_priced_departures,
+    coalesce(market_fare_sum, 0)                                          as market_fare_sum,
     market_min_price,
     round(market_avg_price, 2)                                            as market_avg_price,
     market_max_price,

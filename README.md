@@ -81,8 +81,9 @@ Decisões principais:
   saída, e o mart de curva, que é reconstruído por inteiro, é particionado por
   data da saída, que é como o painel filtra.
 - **Fato de intervalos.** O preço de uma saída muda ao longo das capturas. A
-  `fct_fare_interval` guarda cada período de mesma tarifa com `valid_from` e
-  `valid_to`: com os dados padrão, 2,2 milhões de linhas diárias viram 424 mil
+  `fct_fare_interval` guarda cada período de mesma tarifa como intervalo
+  semiaberto `[valid_from, valid_to)` ([ADR 0003](docs/adr/0003-intervalos-semiabertos.md)):
+  com os dados padrão, 2,2 milhões de linhas diárias viram 424 mil
   períodos (4,7 por saída em média). "Esgotado" é um estado próprio: a saída que
   esgota e volta a ter assento gera períodos novos.
 - **Gaps and islands.** `LAG` compara o estado da tarifa com o anterior, uma
@@ -127,32 +128,34 @@ duplica.
 | Grão único (`unique_combination_of_columns`) | todas as fatos e a curva | erro |
 | Integridade com as dimensões | fatos | erro |
 | Nenhuma captura depois da saída | `fct_fare_capture` | erro |
-| Preço presente quando não está esgotado | `fct_fare_capture` | erro |
+| Preço presente e positivo quando não está esgotado (preço nulo reprova) | `fct_fare_capture` | erro |
 | Períodos sem sobreposição | `tests/assert_fare_intervals_do_not_overlap.sql` | erro |
 | Rota fora da malha ou grafia desconhecida | `fct_fare_capture.route_id` | alerta |
 | Rótulo de classe fora do seed | `fct_fare_capture.class_code` | alerta |
 | Variação de tarifa acima de 50% de um dia para o outro | `tests/assert_no_extreme_fare_jump.sql` | alerta |
 | Atualização da fonte (`source freshness`) | `raw.price_captures` | alerta em 2 dias, erro em 4 |
 | **Schema da fonte**: colunas esperadas pelo staging (`has_expected_columns`) | `raw.price_captures` | erro |
-| **Volume**: linhas do último dia completo x média dos 7 anteriores, faixa de 0,5 a 2 (`volume_vs_baseline`) | `fct_fare_capture` | alerta |
+| **Volume por concorrente**: cada um dos 7 últimos dias completos x média dos 7 anteriores, faixa de 0,5 a 2, com calendário contínuo (dia sem dados conta como zero) (`volume_vs_baseline`) | `fct_fare_capture` | alerta |
+| **Somas exatas fecham com as médias da linha** (tolerância do arredondamento) | `agg_fare_curve` | erro |
 
 Anomalias de preço e de-paras faltando são **alerta**: podem ser feriado ou
 rota nova e devem ser investigados antes de parar a carga.
 
 Os dois testes genéricos novos ficam em `dbt/tests/generic/` e servem para
 qualquer modelo. O contract protege o que publicamos; o teste de schema protege
-o que recebemos; o de volume pega o scraper que parou ou o reenvio em massa, que
-passam por todos os outros testes.
+o que recebemos; o de volume pega o scraper de um concorrente que parou, um dia
+que não chegou ou um reenvio em massa, que passam por todos os outros testes.
 
 ## Camada semântica e contexto para IA
 
 - **Métricas** (`dbt/models/marts/_semantic.yml`, MetricFlow): tarifa média nossa
   e do mercado, índice de preço e taxas de esgotamento, definidas uma vez como
-  razão de somas. A média das médias por linha dá número errado assim que se
+  razão de somas exatas, gravadas no mart sem arredondamento. A média das médias por linha dá número errado assim que se
   agrega mais de uma rota ou dia; as medidas DAX do painel usam as mesmas
   fórmulas. Decisão registrada no [ADR 0002](docs/adr/0002-metricas-na-camada-semantica.md).
 - **Metadados estruturados**: cada mart declara em `meta` o grão, o dono, o SLA
-  e um `ai_context` (quando usar a tabela e o erro mais provável). Termos de
+  e um `ai_context` (quando usar a tabela e o erro mais provável, como a
+  semântica semiaberta de `valid_from`/`valid_to`). Termos de
   negócio ficam em doc blocks (`_docs.md`). Tudo vai para o `manifest.json`.
 - **[`docs/ai-context.md`](docs/ai-context.md)**: regras para um agente (LLM)
   consultar os dados sem alucinar - qual tabela, como agregar, o que é nulo,
@@ -166,7 +169,7 @@ passam por todos os outros testes.
   nomes, o que toda fato precisa declarar, quando usar incremental e severidade
   dos testes.
 - [`docs/adr/`](docs/adr/): decisões de arquitetura (partição da fato de
-  capturas, métricas na camada semântica).
+  capturas, métricas na camada semântica, intervalos semiabertos).
 
 ## Execução no BigQuery
 

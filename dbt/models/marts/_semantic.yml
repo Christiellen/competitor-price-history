@@ -4,10 +4,10 @@ version: 2
 #
 # Por que existe: agg_fare_curve guarda médias por linha. Somar ou tirar a média
 # dessas médias dá número errado assim que o painel, um analista ou um agente de
-# IA agrega mais de uma rota, classe ou dia. Aqui cada média é definida como
-# razão de somas (média ponderada pelo número de saídas com tarifa), e o
-# price_index divide essas médias nas linhas em que os dois lados têm tarifa,
-# em vez de tirar a média do índice de cada linha.
+# IA agrega mais de uma rota, classe ou dia. Aqui cada média é a razão entre a
+# soma exata das tarifas (gravada no mart, sem arredondamento) e o número de
+# saídas com tarifa, e o price_index divide essas médias nas linhas em que os
+# dois lados têm tarifa, em vez de tirar a média do índice de cada linha.
 #
 # Consulta (com dbt-metricflow instalado):
 #   mf query --metrics price_index,market_sold_out_rate --group-by metric_time__month,route__route_name
@@ -50,36 +50,32 @@ semantic_models:
         agg: sum
       - name: our_priced_departures
         agg: sum
-        expr: our_departures - our_sold_out_departures
       - name: our_fare_sum
-        description: Soma das tarifas nossas (média da linha x saídas com tarifa).
+        description: Soma exata das nossas tarifas.
         agg: sum
-        expr: our_avg_price * (our_departures - our_sold_out_departures)
       - name: market_departures
         agg: sum
       - name: market_sold_out_departures
         agg: sum
       - name: market_priced_departures
         agg: sum
-        expr: market_departures - market_sold_out_departures
       - name: market_fare_sum
-        description: Soma das tarifas do mercado (média da linha x saídas com tarifa).
+        description: Soma exata das tarifas do mercado.
         agg: sum
-        expr: market_avg_price * (market_departures - market_sold_out_departures)
       # versões "comparáveis": só linhas em que nós e o mercado temos tarifa,
       # base do price_index (comparar linha com linha, não médias de universos diferentes)
       - name: our_fare_sum_comparable
         agg: sum
-        expr: "if(our_avg_price is not null and market_avg_price is not null, our_avg_price * (our_departures - our_sold_out_departures), 0)"
+        expr: "if(our_priced_departures > 0 and market_priced_departures > 0, our_fare_sum, 0)"
       - name: our_priced_departures_comparable
         agg: sum
-        expr: "if(our_avg_price is not null and market_avg_price is not null, our_departures - our_sold_out_departures, 0)"
+        expr: "if(our_priced_departures > 0 and market_priced_departures > 0, our_priced_departures, 0)"
       - name: market_fare_sum_comparable
         agg: sum
-        expr: "if(our_avg_price is not null and market_avg_price is not null, market_avg_price * (market_departures - market_sold_out_departures), 0)"
+        expr: "if(our_priced_departures > 0 and market_priced_departures > 0, market_fare_sum, 0)"
       - name: market_priced_departures_comparable
         agg: sum
-        expr: "if(our_avg_price is not null and market_avg_price is not null, market_departures - market_sold_out_departures, 0)"
+        expr: "if(our_priced_departures > 0 and market_priced_departures > 0, market_priced_departures, 0)"
 
   - name: routes
     description: Rotas da nossa malha.

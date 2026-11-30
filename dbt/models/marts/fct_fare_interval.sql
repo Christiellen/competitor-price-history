@@ -44,8 +44,10 @@ select
     is_sold_out,
     valid_from,
     last_seen_date,
-    -- o período vale até a véspera do próximo; o último fica em aberto
-    date_sub(lead(valid_from) over w, interval 1 day)        as valid_to,
+    -- intervalo semiaberto [valid_from, valid_to): valid_to é o início do
+    -- período seguinte e não pertence a este; o último fica em aberto (nulo).
+    -- Ver docs/adr/0003-intervalos-semiabertos.md
+    lead(valid_from) over w                                  as valid_to,
     lead(valid_from) over w is null                          as is_last_period,
     days_before_departure_start,
     days_before_departure_end,
