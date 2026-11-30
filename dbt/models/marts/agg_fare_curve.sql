@@ -1,8 +1,10 @@
 {{
     config(
-        materialized='table',
+        materialized='incremental',
+        incremental_strategy='insert_overwrite',
         partition_by={'field': 'departure_date', 'data_type': 'date', 'granularity': 'day'},
-        cluster_by=['route_id', 'class_code']
+        cluster_by=['route_id', 'class_code'],
+        on_schema_change='append_new_columns'
     )
 }}
 
@@ -11,13 +13,23 @@
 -- nossa tarifa de hoje com a do concorrente para uma saída daqui a 30 dias
 -- distorceria a leitura, porque o preço sobe conforme a saída se aproxima.
 -- Particionada por data da SAÍDA: é assim que o painel e a análise de curva
--- filtram, e a tabela é reconstruída por inteiro.
+-- filtram.
+--
+-- Incremental por DATAS DE SAÍDA AFETADAS: cada linha agrega todas as
+-- empresas de uma saída numa antecedência, então uma captura nova de qualquer
+-- empresa muda as linhas daquela data de saída, que é recalculada inteira
+-- (insert_overwrite na partição diária).
+
+{%- set affected = get_affected_dates(ref('fct_fare_snapshot_daily'), 'departure_date', 'date(ingested_at)') %}
 
 with snapshots as (
 
     select s.*, c.is_own_company
     from {{ ref('fct_fare_snapshot_daily') }} as s
     join {{ ref('dim_competitor') }} as c using (competitor_id)
+    {%- if is_incremental() %}
+    where {{ date_in_list('s.departure_date', affected) }}
+    {%- endif %}
 
 ),
 
@@ -29,7 +41,8 @@ ours as (
         countif(is_sold_out)            as our_sold_out_departures,
         count(price)                    as our_priced_departures,
         sum(price)                      as our_fare_sum,
-        avg(price)                      as our_avg_price
+        avg(price)                      as our_avg_price,
+        max(ingested_at)                as our_ingested_at
     from snapshots
     where is_own_company
     group by route_id, class_code, departure_date, days_before_departure
@@ -49,7 +62,8 @@ market as (
         avg(price)                      as market_avg_price,
         max(price)                      as market_max_price,
         array_agg(if(is_sold_out, null, competitor_id) ignore nulls order by price, competitor_id limit 1)[safe_offset(0)]
-                                        as cheapest_competitor_id
+                                        as cheapest_competitor_id,
+        max(ingested_at)                as market_ingested_at
     from snapshots
     where not is_own_company
     group by route_id, class_code, departure_date, days_before_departure
@@ -66,6 +80,7 @@ joined as (
         o.our_departures, o.our_sold_out_departures, o.our_priced_departures, o.our_fare_sum, o.our_avg_price,
         m.competitors_count, m.market_departures, m.market_sold_out_departures,
         m.market_priced_departures, m.market_fare_sum,
+        o.our_ingested_at, m.market_ingested_at,
         m.market_min_price, m.market_avg_price, m.market_max_price, m.cheapest_competitor_id
     from ours as o
     full outer join market as m
@@ -106,5 +121,8 @@ select
         when our_avg_price < market_min_price then 'mais barato que todos'
         when our_avg_price > market_max_price then 'mais caro que todos'
         else 'dentro da faixa'
-    end                                                                   as price_position
+    end                                                                   as price_position,
+    -- maior ingestão entre as capturas da linha: marca d'água do incremental
+    greatest(coalesce(our_ingested_at, market_ingested_at),
+             coalesce(market_ingested_at, our_ingested_at))               as ingested_at
 from joined

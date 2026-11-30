@@ -46,6 +46,12 @@ models:
             # expressão nula, e o teste não reprova a linha
             expression: "is_sold_out or coalesce(price > 0, false)"
       - dbt_utils.expression_is_true:
+          name: captures_after_departure_time
+          arguments:
+            expression: "not is_captured_after_departure"
+          config:
+            severity: warn
+      - dbt_utils.expression_is_true:
           name: sold_out_without_price
           arguments:
             expression: "not is_sold_out or price is null"
@@ -110,6 +116,12 @@ models:
         data_type: string
       - name: antecedence_band_order
         data_type: int64
+      - name: is_captured_after_departure
+        data_type: bool
+        description: >
+          Captura registrada depois do horário da saída (comparação no horário
+          local). Fica na fato para auditoria e sai do snapshot diário.
+        constraints: [{type: not_null}]
       - name: price
         data_type: numeric
         description: Tarifa capturada. Nula quando a saída está esgotada.
@@ -163,6 +175,11 @@ models:
               arguments:
                 to: ref('dim_competitor')
                 field: competitor_id
+      - name: competitor_channel
+        description: Canal da empresa vigente na data da captura (join por intervalo com dim_competitor_history).
+        data_tests:
+          - not_null:
+              name: every_capture_has_competitor_version
       - name: captures_in_day
         data_tests:
           - dbt_utils.accepted_range:
@@ -302,6 +319,48 @@ models:
           - accepted_values:
               arguments:
                 values: ['mais barato que todos', 'dentro da faixa', 'mais caro que todos', 'sem tarifa nossa', 'sem tarifa do mercado']
+      - name: ingested_at
+        data_type: timestamp
+        description: Maior ingestão entre as capturas da linha. Marca d'água da carga incremental.
+        constraints: [{type: not_null}]
+
+  - name: dim_competitor_history
+    description: >
+      Histórico do cadastro de empresas (SCD tipo 2) a partir de
+      snap_competitors. Uma versão por empresa e por dia de vigência, em
+      intervalo semiaberto [valid_from, valid_to). A primeira versão vale desde
+      var('start_date'). Ver ADR 0004.
+    config:
+      meta:
+        owner: analytics-engineering
+        grain: uma versão do cadastro de uma empresa
+        ai_context: >
+          Para o cadastro vigente numa data D, use valid_from <= D e
+          (valid_to > D ou valid_to nulo). Para o cadastro atual, use
+          is_current ou dim_competitor.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [competitor_id, valid_from]
+    columns:
+      - name: version_key
+        data_tests: [unique, not_null]
+
+  - name: dim_route_history
+    description: >
+      Histórico do cadastro de rotas (SCD tipo 2) a partir de snap_routes,
+      com as mesmas regras de dim_competitor_history. Ver ADR 0004.
+    config:
+      meta:
+        owner: analytics-engineering
+        grain: uma versão do cadastro de uma rota
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [route_id, valid_from]
+    columns:
+      - name: version_key
+        data_tests: [unique, not_null]
 
   - name: dim_competitor
     columns:

@@ -85,6 +85,11 @@ select
     date_diff(departure_date, capture_date, day)            as days_before_departure,
     {{ antecedence_band('date_diff(departure_date, capture_date, day)') }}       as antecedence_band,
     {{ antecedence_band_order('date_diff(departure_date, capture_date, day)') }} as antecedence_band_order,
+    -- captured_at é UTC e departure_at é horário local sem fuso: compara no
+    -- horário local. Verdadeiro = captura registrada depois da partida
+    -- (relógio do scraper adiantado ou saída que o site ainda listava).
+    -- A linha fica na fato para auditoria, mas sai do snapshot diário.
+    datetime(captured_at, '{{ var("local_timezone") }}') > departure_at          as is_captured_after_departure,
     price,
     seats_available,
     is_sold_out,

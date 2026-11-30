@@ -15,7 +15,9 @@ Os dados são sintéticos, mas reproduzem os problemas reais desse tipo de fonte
 - saídas esgotadas vêm sem preço, e esgotamento é informação de demanda, não
   dado ruim;
 - rotas fora da nossa malha e rótulos de classe desconhecidos aparecem no meio;
-- um concorrente pratica tarifa fixa, os outros fazem precificação dinâmica.
+- um concorrente pratica tarifa fixa, os outros fazem precificação dinâmica;
+- algumas capturas ficam registradas depois do horário da partida (relógio do
+  scraper adiantado), e não podem ser tratadas como tarifa à venda.
 
 ## Arquitetura
 
@@ -62,10 +64,11 @@ contract, da partição e do cluster:
 |---|---|---|
 | `fct_fare_capture` | uma captura: concorrente, rota, saída (data e hora), classe, momento da captura | incremental, `insert_overwrite`, partição por `capture_date`, cluster por rota, data da saída e concorrente, contract |
 | `fct_fare_snapshot_daily` | concorrente x rota x saída x classe x dia de captura (última captura do dia) | incremental, `insert_overwrite`, partição por `capture_date` |
-| `fct_fare_interval` | período de mesma tarifa (ou de esgotamento) de uma saída | tabela, partição mensal por `departure_date` |
-| `agg_fare_curve` | rota x classe x data da saída x antecedência: nossa tarifa x mercado | tabela, partição por `departure_date`, contract |
+| `fct_fare_interval` | período de mesma tarifa (ou de esgotamento) de uma saída | incremental, `insert_overwrite`, partição diária por `departure_date` |
+| `agg_fare_curve` | rota x classe x data da saída x antecedência: nossa tarifa x mercado | incremental, `insert_overwrite`, partição por `departure_date`, contract |
 | `dim_route`, `dim_service_class`, `dim_competitor`, `dim_date` | um registro por chave | tabela |
 | `snap_routes`, `snap_competitors` | uma versão de cada cadastro (SCD tipo 2) | snapshot, estratégia `check` |
+| `dim_route_history`, `dim_competitor_history` | uma versão de cada cadastro por dia de vigência, `[valid_from, valid_to)` | tabela, gerada pela macro `scd2_history` |
 
 Decisões principais:
 
@@ -78,7 +81,7 @@ Decisões principais:
   as datas capturadas. Particionar por data da saída obrigaria cada carga a
   reescrever dezenas de partições, porque o scraper consulta saídas de até 60
   dias à frente. O cluster por rota e data da saída compensa nas consultas por
-  saída, e o mart de curva, que é reconstruído por inteiro, é particionado por
+  saída, e o mart de curva, que é incremental por data da saída, é particionado por
   data da saída, que é como o painel filtra.
 - **Fato de intervalos.** O preço de uma saída muda ao longo das capturas. A
   `fct_fare_interval` guarda cada período de mesma tarifa como intervalo
@@ -98,6 +101,12 @@ Decisões principais:
   em `America/Sao_Paulo`: uma captura às 22h já é o dia seguinte em UTC.
   `departure_at` é DATETIME, sem fuso, como aparece no site.
 - **Dinheiro em NUMERIC**, não FLOAT.
+- **Cadastro na data do fato.** Os snapshots guardam cada versão de rotas e
+  empresas; a macro `scd2_history` transforma cada snapshot numa dimensão por
+  data, e o snapshot diário de tarifas traz o canal da empresa **vigente na data
+  da captura** por join de intervalo. A primeira versão vale desde o início da
+  série, porque o snapshot começou depois das capturas
+  ([ADR 0004](docs/adr/0004-historico-de-cadastros.md)).
 
 ## Carga incremental
 
@@ -110,6 +119,18 @@ usa **datas de captura afetadas** (`dbt/macros/incremental_dates.sql`):
 2. datas afetadas = datas de captura que receberam alguma linha a partir do corte;
 3. o modelo reprocessa essas datas por inteiro, e o `insert_overwrite` substitui
    só essas partições.
+
+A `fct_fare_interval` e o `agg_fare_curve` seguem a mesma ideia no outro eixo:
+**datas de saída afetadas**. Uma captura nova de uma saída pode estender o
+último período de tarifa ou mudar a média do mercado daquela saída, então todas
+as linhas da data de saída são recalculadas e a partição diária é substituída.
+Dois cuidados:
+
+- a partição da `fct_fare_interval` passou de mensal para **diária**: com
+  partição mensal, o `insert_overwrite` apagaria as outras saídas do mês;
+- a janela do `int_fare_changes` inclui `departure_date` na partição. O
+  resultado não muda (a data deriva de `departure_at`), mas o BigQuery passa a
+  aplicar o filtro de datas de saída antes da janela e a aproveitar o cluster.
 
 As datas são calculadas antes do modelo (`run_query`) e entram no SQL como
 literais. Filtros constantes garantem o partition pruning no BigQuery, o que não
@@ -127,7 +148,10 @@ duplica.
 | **Teste unitário** dos períodos de tarifa | `int_fare_changes` | erro |
 | Grão único (`unique_combination_of_columns`) | todas as fatos e a curva | erro |
 | Integridade com as dimensões | fatos | erro |
-| Nenhuma captura depois da saída | `fct_fare_capture` | erro |
+| Nenhuma captura em data posterior à da saída | `fct_fare_capture` | erro |
+| Captura depois do **horário** da saída (comparado no horário local); a linha fica na fato e sai do snapshot diário | `fct_fare_capture` | alerta |
+| Toda linha do snapshot diário encontra a versão do cadastro da empresa vigente na data da captura | `fct_fare_snapshot_daily` | erro |
+| Versões das dimensões históricas encadeadas, sem buraco nem sobreposição, e no máximo uma vigente por chave | `tests/assert_history_versions_are_contiguous.sql` | erro |
 | Preço presente e positivo quando não está esgotado (preço nulo reprova) | `fct_fare_capture` | erro |
 | Períodos sem sobreposição | `tests/assert_fare_intervals_do_not_overlap.sql` | erro |
 | Rota fora da malha ou grafia desconhecida | `fct_fare_capture.route_id` | alerta |
@@ -169,7 +193,8 @@ que não chegou ou um reenvio em massa, que passam por todos os outros testes.
   nomes, o que toda fato precisa declarar, quando usar incremental e severidade
   dos testes.
 - [`docs/adr/`](docs/adr/): decisões de arquitetura (partição da fato de
-  capturas, métricas na camada semântica, intervalos semiabertos).
+  capturas, métricas na camada semântica, intervalos semiabertos, histórico de
+  cadastros).
 
 ## Execução no BigQuery
 
@@ -177,22 +202,27 @@ Resultado com os dados padrão (180 dias, 2.467.752 capturas):
 
 | Execução | Resultado |
 |---|---|
-| `dbt build` (carga completa) | 73 nós: 70 aprovados, 2 alertas, 0 erros, em cerca de 1 min |
-| `dbt build --select fct_fare_capture+` (incremental) | 37 nós, 0 erros; 4 datas de captura afetadas reprocessadas |
+| `dbt build --full-refresh` (carga completa) | 85 nós: 81 aprovados, 3 alertas, 0 erros, em cerca de 1 min |
+| `dbt build --select fct_fare_capture+` (incremental) | 40 nós: 36 aprovados, 3 alertas, 0 erros; 4 datas de captura e 39 datas de saída afetadas reprocessadas |
 | `dbt source freshness` | aprovado |
 
-Os dois alertas são os previstos: 7.200 capturas fora da nossa malha e 6.480 com
-rótulo de classe desconhecido, exatamente o que o gerador injeta.
+Os três alertas são os previstos: 7.200 capturas fora da nossa malha e 6.480 com
+rótulo de classe desconhecido, exatamente o que o gerador injeta, e 2.926
+capturas registradas depois do horário da partida, que ficam na fato de capturas
+e saem do snapshot diário.
 
-| Modelo | Linhas | Carga completa | Incremental |
-|---|---|---|---|
-| `fct_fare_capture` | 2,4 milhões | 247,6 MiB | 22,6 MiB |
-| `fct_fare_snapshot_daily` | 2,2 milhões | 270,0 MiB | 12,3 MiB |
-| `fct_fare_interval` | 424,2 mil | 132,8 MiB | (tabela) |
-| `agg_fare_curve` | 498,8 mil | 115,8 MiB | (tabela) |
+| Modelo | Linhas | Carga completa | Incremental | Redução |
+|---|---|---|---|---|
+| `fct_fare_capture` | 2,4 milhões | 247,6 MiB | 22,7 MiB | 11x |
+| `fct_fare_snapshot_daily` | 2,2 milhões | 272,3 MiB | 13,6 MiB | 20x |
+| `fct_fare_interval` | 423,4 mil | 166,8 MiB | 14,1 MiB | 12x |
+| `agg_fare_curve` | 498,8 mil | 132,8 MiB | 24,9 MiB | 5x |
 
-O incremental por datas afetadas processa de 11 a 22 vezes menos bytes que a
-carga completa nas duas fatos.
+O incremental por datas afetadas processa de 5 a 20 vezes menos bytes que a
+carga completa. O `agg_fare_curve` ganha menos porque lê o snapshot diário pela
+data da saída, que é a segunda coluna do cluster (a partição é por data de
+captura): o BigQuery descarta menos blocos. O ganho cresce com o histórico,
+porque as datas afetadas continuam sendo poucas enquanto a tabela aumenta.
 
 ## Custo
 
@@ -282,7 +312,6 @@ Sem a variável `GCP_PROJECT`, o CI roda os testes do gerador e o `dbt parse`.
 
 ## Próximos passos
 
-- `fct_fare_interval` incremental por data de saída afetada, para o volume real.
 - Histórico de vendas e ocupação da nossa empresa, para cruzar tarifa do mercado com demanda.
 - Tempo de reação: quanto tempo o concorrente leva para responder a uma mudança nossa.
 - Slim CI com `state:modified+` comparando com o manifesto da `main`.
@@ -303,7 +332,7 @@ competitor-price-history/
 │   │   └── marts/{_semantic,_exposures}.yml, _docs.md
 │   ├── snapshots/_snapshots.yml
 │   ├── seeds/service_class_map.csv
-│   ├── macros/{incremental_dates,antecedence_band}.sql
+│   ├── macros/{incremental_dates,antecedence_band,scd2_history}.sql
 │   ├── tests/generic/{volume_vs_baseline,has_expected_columns}.sql
 │   ├── tests/
 │   ├── analyses/
