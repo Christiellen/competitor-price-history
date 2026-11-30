@@ -104,7 +104,10 @@ vazio: no DAX, `BLANK() - 1` vale -1 e apareceria como -100%.
 ## 4. Páginas
 
 Todas as páginas têm cabeçalho com `Data da Última Captura` (que ignora os
-filtros) e segmentações sincronizadas de classe, rota e período da saída.
+filtros). As páginas 1 a 3 têm segmentações sincronizadas de classe, rota e
+período da saída. A página 4 tem segmentações próprias, sem sincronização,
+porque investiga uma saída específica e não deve herdar o recorte amplo das
+outras páginas.
 
 **Visão geral**
 - Título dinâmico: `Título Índice` (mercado X% mais caro ou mais barato, ou paridade).
@@ -125,7 +128,7 @@ filtros) e segmentações sincronizadas de classe, rota e período da saída.
 - Matriz: empresa x classe com `Tarifa Média` e `Variação Média por Mudança`.
 
 **Saída (detalhe)**
-- Segmentações: rota, classe e data da saída com seleção única; horário (`Saida[departure_time]`) com seleção múltipla e filtro de visual `Horário disponível no recorte = 1`, para comparar todas as empresas do dia ou isolar uma saída.
+- Segmentações: rota, classe e data da saída com seleção única; horário (`Saida[departure_time]`) também com seleção única e filtro de visual `Horário disponível no recorte = 1`. Sem horário selecionado, a página compara todas as empresas do dia; com um horário, isola aquela saída.
 - Linhas em degrau: `Tarifa Média` por `DataCaptura[date_day]`, legenda = empresa. Subtítulo dinâmico (`Subtítulo Evolução da Tarifa`).
 - Tabela de `Periodo`: empresa, saída, tarifa (R$), esgotado (Sim/Não, coluna criada no Power Query), desde, até (exclusive), antecedência inicial e variação.
 
