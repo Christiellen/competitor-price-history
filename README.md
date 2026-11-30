@@ -58,6 +58,34 @@ contract, da partição e do cluster:
 
 ![Metadados do agg_fare_curve no dbt docs](docs/img/agg_fare_curve_detalhes.png)
 
+## Painel Power BI
+
+Quatro páginas, no projeto [`powerbi/painel-tarifas/`](powerbi/painel-tarifas/)
+(formato `.pbip`, versionado como texto). Montagem, relacionamentos e medidas em
+[`powerbi/README.md`](powerbi/README.md).
+
+**Visão geral:** índice de tarifa (mercado ÷ nós), variação na última semana de
+capturas, rotas em que estamos acima de todos os concorrentes e evolução do
+índice só para saídas com a curva de antecedência completa.
+
+![Visão geral](docs/img/painel-visao-geral.png)
+
+**Curva de antecedência:** nossa tarifa x mercado de 60 dias antes até o dia da
+viagem, diferença por faixa de antecedência, esgotamento e distância para o
+concorrente mais barato por rota (comparação linha a linha).
+
+![Curva de antecedência](docs/img/painel-curva-antecedencia.png)
+
+**Concorrentes:** quem muda a tarifa (e quem pratica tarifa fixa), quem lidera
+em preço entre os concorrentes, preço x esgotamento e tarifa por classe.
+
+![Concorrentes](docs/img/painel-concorrentes.png)
+
+**Saída (detalhe):** a evolução da tarifa de cada empresa numa saída escolhida,
+em degraus, e o histórico de vigência de cada preço (`[valid_from, valid_to)`).
+
+![Saída (detalhe)](docs/img/painel-saida-detalhe.png)
+
 ## Modelagem
 
 | Modelo | Grão | Materialização |
@@ -297,8 +325,14 @@ Os modelos ficam nos datasets `dev_staging`, `dev_intermediate`, `dev_marts` e
 
 ### 4. Power BI
 
-Veja [`powerbi/README.md`](powerbi/README.md): conexão, modelo com a data em dois
-papéis, medidas DAX e layout das páginas.
+Abra `powerbi/painel-tarifas/painel-tarifas.pbip` no Power BI Desktop, entre com
+a conta Google no conector do BigQuery e clique em **Atualizar**. O projeto
+aponta para o dataset `dev_marts` do projeto `competitor-price-history`; para
+usar o seu, troque o projeto de faturamento e o dataset nas consultas (Página
+Inicial > Transformar dados).
+
+[`powerbi/README.md`](powerbi/README.md) explica a conexão, o modelo com a data
+em dois papéis, as medidas DAX e o layout das páginas.
 
 ### 5. CI
 
@@ -351,6 +385,7 @@ competitor-price-history/
 │   ├── convencoes-modelagem.md
 │   └── adr/
 ├── powerbi/
+│   ├── painel-tarifas/        (projeto .pbip: relatório e modelo semântico em texto)
 │   ├── README.md
 │   ├── medidas.dax
 │   └── tema-precos.json

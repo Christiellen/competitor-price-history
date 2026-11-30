@@ -21,6 +21,8 @@ service-account*.json
 
 # Power BI (binário com dados importados)
 *.pbix
-.pbi/localSettings.json
-.pbi/cache.abf
+# padrão com "**/": sem ele, o caminho só valeria na raiz do repositório e o
+# cache do projeto em powerbi/painel-tarifas/ (dezenas de MB) seria versionado
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
 dbt/.user.yml

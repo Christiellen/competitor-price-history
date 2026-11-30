@@ -1,0 +1,263 @@
+table Curva
+	lineageTag: bccbbe31-c022-4cc9-bf8b-f2d6df3995c7
+
+	column route_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: d885f60c-a76a-4d52-8d68-d94c2cd9eca0
+		summarizeBy: none
+		sourceColumn: route_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column class_code
+		dataType: string
+		isHidden
+		lineageTag: ff112115-179f-466c-8c43-51f7f69ae663
+		summarizeBy: none
+		sourceColumn: class_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column departure_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: ec5e01a2-d80f-4bc4-a2d4-1df7f3e94e7c
+		summarizeBy: none
+		sourceColumn: departure_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column days_before_departure
+		dataType: int64
+		formatString: 0
+		lineageTag: de2c5768-da41-4977-a172-f3a9b07aa273
+		summarizeBy: none
+		sourceColumn: days_before_departure
+
+		annotation SummarizationSetBy = Automatic
+
+	column capture_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: fbe866a7-700b-4560-bb3f-aaf37a5f6d26
+		summarizeBy: none
+		sourceColumn: capture_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column antecedence_band
+		dataType: string
+		lineageTag: f088eaf7-5542-4e95-a2ed-778c31e6fb25
+		summarizeBy: none
+		sourceColumn: antecedence_band
+		sortByColumn: antecedence_band_order
+
+		annotation SummarizationSetBy = Automatic
+
+	column antecedence_band_order
+		dataType: int64
+		formatString: 0
+		lineageTag: 5a18ed0f-05bf-436e-b75e-324c16addc35
+		summarizeBy: none
+		sourceColumn: antecedence_band_order
+
+		annotation SummarizationSetBy = Automatic
+
+	column our_departures
+		dataType: int64
+		formatString: 0
+		lineageTag: cd34064e-9c98-497f-9ead-f486a6c18e5a
+		summarizeBy: sum
+		sourceColumn: our_departures
+
+		annotation SummarizationSetBy = Automatic
+
+	column our_sold_out_departures
+		dataType: int64
+		formatString: 0
+		lineageTag: 4f3a88aa-3fd2-46b1-967a-de8364f38373
+		summarizeBy: sum
+		sourceColumn: our_sold_out_departures
+
+		annotation SummarizationSetBy = Automatic
+
+	column our_priced_departures
+		dataType: int64
+		formatString: 0
+		lineageTag: 31c47bf4-7514-46fa-ba06-dee926a75884
+		summarizeBy: sum
+		sourceColumn: our_priced_departures
+
+		annotation SummarizationSetBy = Automatic
+
+	column our_fare_sum
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 5f58da65-f1e1-49a0-b91a-3b371c41e8dc
+		summarizeBy: sum
+		sourceColumn: our_fare_sum
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column our_avg_price
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 86351f50-893b-4a95-8828-152568c28fd8
+		summarizeBy: sum
+		sourceColumn: our_avg_price
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column competitors_count
+		dataType: int64
+		formatString: 0
+		lineageTag: 368a712a-de60-46a7-81d8-06ad431842d9
+		summarizeBy: sum
+		sourceColumn: competitors_count
+
+		annotation SummarizationSetBy = Automatic
+
+	column market_departures
+		dataType: int64
+		formatString: 0
+		lineageTag: 70964060-d022-4c4b-9a89-0695118f5ada
+		summarizeBy: sum
+		sourceColumn: market_departures
+
+		annotation SummarizationSetBy = Automatic
+
+	column market_sold_out_departures
+		dataType: int64
+		formatString: 0
+		lineageTag: b948a944-b39b-4720-9da2-5ba5257b231e
+		summarizeBy: sum
+		sourceColumn: market_sold_out_departures
+
+		annotation SummarizationSetBy = Automatic
+
+	column market_priced_departures
+		dataType: int64
+		formatString: 0
+		lineageTag: 503915fe-ab65-4ed7-ab27-d6ad3f07319c
+		summarizeBy: sum
+		sourceColumn: market_priced_departures
+
+		annotation SummarizationSetBy = Automatic
+
+	column market_fare_sum
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 79382d10-cedd-47e3-bd2c-652d064328a2
+		summarizeBy: sum
+		sourceColumn: market_fare_sum
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column market_min_price
+		dataType: double
+		formatString: #,0.00
+		lineageTag: d9f7dd8c-7709-43e3-a24f-0e4d8018d19e
+		summarizeBy: sum
+		sourceColumn: market_min_price
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column market_avg_price
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 1c019e99-c2a7-459d-99e7-16cb18689652
+		summarizeBy: sum
+		sourceColumn: market_avg_price
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column market_max_price
+		dataType: double
+		formatString: #,0.00
+		lineageTag: c889462b-b874-485b-8f93-6f9fafeca1ea
+		summarizeBy: sum
+		sourceColumn: market_max_price
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column cheapest_competitor_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 41fac36a-4814-4757-a185-4452ac4f5baf
+		summarizeBy: none
+		sourceColumn: cheapest_competitor_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column price_index
+		dataType: double
+		formatString: 0.000
+		lineageTag: 7f608ce0-d7f3-4957-9517-f5bb68114208
+		summarizeBy: sum
+		sourceColumn: price_index
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column price_position
+		dataType: string
+		lineageTag: 0850f394-ebbf-4356-9940-672c1de58455
+		summarizeBy: none
+		sourceColumn: price_position
+
+		annotation SummarizationSetBy = Automatic
+
+	column ingested_at
+		dataType: dateTime
+		isHidden
+		formatString: General Date
+		lineageTag: c4d60321-ffb3-4208-8477-18c6dd0382bb
+		summarizeBy: none
+		sourceColumn: ingested_at
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Antecedência (eixo)' = - Curva[days_before_departure]
+		formatString: 0;0;0
+		lineageTag: 18c60d4d-b99d-455b-83e7-607d7a2d42da
+		summarizeBy: sum
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isCustom":true}
+
+	partition Curva = m
+		mode: import
+		source =
+				let
+				    Fonte = GoogleBigQuery.Database([Implementation="2.0", BillingProject="competitor-price-history"]),
+				    #"competitor-price-history_Database" = Fonte{[Name="competitor-price-history",Kind="Database"]}[Data],
+				    dev_marts_Schema = #"competitor-price-history_Database"{[Name="dev_marts",Kind="Schema"]}[Data],
+				    agg_fare_curve_Table = dev_marts_Schema{[Name="agg_fare_curve",Kind="Table"]}[Data]
+				in
+				    agg_fare_curve_Table
+
+	annotation PBI_NavigationStepName = Navegação
+
+	annotation PBI_ResultType = Table
+

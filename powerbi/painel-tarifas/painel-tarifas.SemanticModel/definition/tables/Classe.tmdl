@@ -1,0 +1,43 @@
+table Classe
+	lineageTag: a0dc4c21-974b-4d58-85f9-a9bcb23b8fa2
+
+	column class_code
+		dataType: string
+		lineageTag: 277f61c3-bca8-4112-9c0f-463e033bcb99
+		summarizeBy: none
+		sourceColumn: class_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column class_name
+		dataType: string
+		lineageTag: 775fcd70-1d48-4b7a-a72d-5a0c163a809c
+		summarizeBy: none
+		sourceColumn: class_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column class_rank
+		dataType: int64
+		formatString: 0
+		lineageTag: 2bb782f2-0e32-431a-8c88-e788adaae3bb
+		summarizeBy: sum
+		sourceColumn: class_rank
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Classe = m
+		mode: import
+		source =
+				let
+				    Fonte = GoogleBigQuery.Database([Implementation="2.0", BillingProject="competitor-price-history"]),
+				    #"competitor-price-history_Database" = Fonte{[Name="competitor-price-history",Kind="Database"]}[Data],
+				    dev_marts_Schema = #"competitor-price-history_Database"{[Name="dev_marts",Kind="Schema"]}[Data],
+				    dim_service_class_Table = dev_marts_Schema{[Name="dim_service_class",Kind="Table"]}[Data]
+				in
+				    dim_service_class_Table
+
+	annotation PBI_NavigationStepName = Navegação
+
+	annotation PBI_ResultType = Table
+

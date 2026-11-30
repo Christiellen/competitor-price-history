@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "painel-tarifas"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "d915175c-b7ce-4e11-8238-e01cb1a6f4bd"
+  }
+}

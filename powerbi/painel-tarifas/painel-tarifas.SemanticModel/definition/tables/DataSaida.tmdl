@@ -1,0 +1,122 @@
+table DataSaida
+	lineageTag: b94f2cb4-21ee-4bb9-9ec0-809d7bf23032
+	dataCategory: Time
+
+	column date_day
+		dataType: dateTime
+		isKey
+		formatString: Short Date
+		lineageTag: 0ff5f549-e955-4984-ba98-82e577c6aac4
+		summarizeBy: none
+		sourceColumn: date_day
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column year
+		dataType: int64
+		formatString: 0
+		lineageTag: b35e941d-48a8-4e6c-a869-9754eafebdd0
+		summarizeBy: none
+		sourceColumn: year
+
+		annotation SummarizationSetBy = Automatic
+
+	column quarter
+		dataType: int64
+		formatString: 0
+		lineageTag: 35a934c1-1e5d-49a6-bf96-ad7784a87a25
+		summarizeBy: none
+		sourceColumn: quarter
+
+		annotation SummarizationSetBy = Automatic
+
+	column month
+		dataType: int64
+		formatString: 0
+		lineageTag: c18856c9-f9be-4ed4-89f9-b822d623e96a
+		summarizeBy: none
+		sourceColumn: month
+
+		annotation SummarizationSetBy = Automatic
+
+	column month_short_pt
+		dataType: string
+		lineageTag: 318c22fc-ce23-4422-9802-44dd1b0a835d
+		summarizeBy: none
+		sourceColumn: month_short_pt
+		sortByColumn: month
+
+		annotation SummarizationSetBy = Automatic
+
+	column year_month
+		dataType: string
+		lineageTag: ede28374-12c3-4899-bf5e-ece3cdd86fe2
+		summarizeBy: none
+		sourceColumn: year_month
+
+		annotation SummarizationSetBy = Automatic
+
+	column iso_week
+		dataType: int64
+		formatString: 0
+		lineageTag: 85b769f6-65f2-4ab5-bb43-9b01d5555237
+		summarizeBy: none
+		sourceColumn: iso_week
+
+		annotation SummarizationSetBy = Automatic
+
+	column week_start
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 2ca3c29b-9669-4b55-953e-7c5cd02fbe3a
+		summarizeBy: none
+		sourceColumn: week_start
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column day_of_week
+		dataType: int64
+		formatString: 0
+		lineageTag: a9bbbc6e-2368-453f-aa7f-58fc588b9681
+		summarizeBy: none
+		sourceColumn: day_of_week
+
+		annotation SummarizationSetBy = Automatic
+
+	column day_name_pt
+		dataType: string
+		lineageTag: 251addb4-1bfd-4887-abfa-d61d80f39b74
+		summarizeBy: none
+		sourceColumn: day_name_pt
+		sortByColumn: day_of_week
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_weekend
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 6ff02fa6-523f-4d11-a51b-3b1aafe48f8a
+		summarizeBy: none
+		sourceColumn: is_weekend
+
+		annotation SummarizationSetBy = Automatic
+
+	partition DataSaida = m
+		mode: import
+		source =
+				let
+				    Fonte = GoogleBigQuery.Database([Implementation="2.0", BillingProject="competitor-price-history"]),
+				    #"competitor-price-history_Database" = Fonte{[Name="competitor-price-history",Kind="Database"]}[Data],
+				    dev_marts_Schema = #"competitor-price-history_Database"{[Name="dev_marts",Kind="Schema"]}[Data],
+				    dim_date_Table = dev_marts_Schema{[Name="dim_date",Kind="Table"]}[Data]
+				in
+				    dim_date_Table
+
+	annotation PBI_NavigationStepName = Navegação
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,191 @@
+table Tarifa
+	lineageTag: 78e3d70d-6770-4ac0-b3f6-2d21f9615fc2
+
+	column competitor_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 59bcb6ff-9bc2-494d-ae52-2dd56f0630da
+		summarizeBy: none
+		sourceColumn: competitor_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column route_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 5b6c98b0-af87-42de-ad68-35d3792141b7
+		summarizeBy: none
+		sourceColumn: route_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column class_code
+		dataType: string
+		isHidden
+		lineageTag: 9cdad745-becb-4b09-bd4a-6c0ff5f327b7
+		summarizeBy: none
+		sourceColumn: class_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column departure_at
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: a4d1db06-5a6c-48c8-b44c-36f5e6bddcfe
+		summarizeBy: none
+		sourceColumn: departure_at
+
+		annotation SummarizationSetBy = Automatic
+
+	column departure_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: d93e5f10-76b6-4e2e-bfd6-fc18fd723d8c
+		summarizeBy: none
+		sourceColumn: departure_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column departure_time
+		dataType: dateTime
+		formatString: Long Time
+		lineageTag: 8bda13a7-3516-4b0e-819a-c55f70df8b66
+		summarizeBy: none
+		sourceColumn: departure_time
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Time
+
+	column capture_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 339b910d-d453-4d85-bb11-9e1fe9bb4459
+		summarizeBy: none
+		sourceColumn: capture_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column days_before_departure
+		dataType: int64
+		formatString: 0
+		lineageTag: 77f20064-4c82-45c4-bf3a-6fc74f2fc556
+		summarizeBy: sum
+		sourceColumn: days_before_departure
+
+		annotation SummarizationSetBy = Automatic
+
+	column antecedence_band
+		dataType: string
+		lineageTag: f92b9dad-84b8-48a1-8ea5-fc59f6d768ae
+		summarizeBy: none
+		sourceColumn: antecedence_band
+		sortByColumn: antecedence_band_order
+
+		annotation SummarizationSetBy = Automatic
+
+	column antecedence_band_order
+		dataType: int64
+		formatString: 0
+		lineageTag: 7f52fa8a-7d3c-4c2d-b61c-5a1408c3f593
+		summarizeBy: sum
+		sourceColumn: antecedence_band_order
+
+		annotation SummarizationSetBy = Automatic
+
+	column price
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 6da51340-1ebf-4a82-9ea5-1fed8819b471
+		summarizeBy: sum
+		sourceColumn: price
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column seats_available
+		dataType: int64
+		formatString: 0
+		lineageTag: cefda1dc-c248-4758-b566-555c36691530
+		summarizeBy: sum
+		sourceColumn: seats_available
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_sold_out
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: d810f030-8f8a-4268-a00e-5e2fbdd380f8
+		summarizeBy: none
+		sourceColumn: is_sold_out
+
+		annotation SummarizationSetBy = Automatic
+
+	column competitor_channel
+		dataType: string
+		lineageTag: 6540852a-33d2-4e32-ba17-4fc80c68050f
+		summarizeBy: none
+		sourceColumn: competitor_channel
+
+		annotation SummarizationSetBy = Automatic
+
+	column last_captured_at
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: d1c108c9-9bb1-49f6-8747-4d834b8ed8b2
+		summarizeBy: none
+		sourceColumn: last_captured_at
+
+		annotation SummarizationSetBy = Automatic
+
+	column captures_in_day
+		dataType: int64
+		formatString: 0
+		lineageTag: 5beb0271-a5ba-42bc-ba72-8afa01aae920
+		summarizeBy: sum
+		sourceColumn: captures_in_day
+
+		annotation SummarizationSetBy = Automatic
+
+	column ingested_at
+		dataType: dateTime
+		isHidden
+		formatString: General Date
+		lineageTag: 65045db4-b85d-4601-a787-df11501c2cc1
+		summarizeBy: none
+		sourceColumn: ingested_at
+
+		annotation SummarizationSetBy = Automatic
+
+	column departure_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 1b656dbf-a4bd-48e9-8cc6-f8732d3f20ee
+		summarizeBy: none
+		sourceColumn: departure_key
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Tarifa = m
+		mode: import
+		source =
+				let
+				    Fonte = GoogleBigQuery.Database([Implementation="2.0", BillingProject="competitor-price-history"]),
+				    #"competitor-price-history_Database" = Fonte{[Name="competitor-price-history",Kind="Database"]}[Data],
+				    dev_marts_Schema = #"competitor-price-history_Database"{[Name="dev_marts",Kind="Schema"]}[Data],
+				    fct_fare_snapshot_daily_Table = dev_marts_Schema{[Name="fct_fare_snapshot_daily",Kind="Table"]}[Data]
+				in
+				    fct_fare_snapshot_daily_Table
+
+	annotation PBI_NavigationStepName = Navegação
+
+	annotation PBI_ResultType = Table
+

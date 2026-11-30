@@ -1,0 +1,103 @@
+table Rota
+	lineageTag: 08b43ce6-9dc3-46cc-86a3-c3e7a0cf4a37
+
+	column route_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 3727ddf8-9db8-4bf6-88dc-95285132dd75
+		summarizeBy: none
+		sourceColumn: route_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column origin_city
+		dataType: string
+		lineageTag: df042b80-edb0-4f0d-8ddf-729ee913cfe6
+		summarizeBy: none
+		sourceColumn: origin_city
+
+		annotation SummarizationSetBy = Automatic
+
+	column origin_state
+		dataType: string
+		lineageTag: bc31014b-87ac-4c70-a28b-908ec655ddb5
+		summarizeBy: none
+		sourceColumn: origin_state
+
+		annotation SummarizationSetBy = Automatic
+
+	column destination_city
+		dataType: string
+		lineageTag: 7de155a5-64a5-4b7d-afbf-df26c915a4d2
+		summarizeBy: none
+		sourceColumn: destination_city
+
+		annotation SummarizationSetBy = Automatic
+
+	column destination_state
+		dataType: string
+		lineageTag: ac2e98ba-fa31-49af-afc5-e67f2371d0fc
+		summarizeBy: none
+		sourceColumn: destination_state
+
+		annotation SummarizationSetBy = Automatic
+
+	column route_name
+		dataType: string
+		lineageTag: c384cb61-9aa6-4798-a9bc-9156ace58f26
+		summarizeBy: none
+		sourceColumn: route_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column city_pair
+		dataType: string
+		lineageTag: 519da503-b0d1-4c5f-a64a-8e62a50e5bd4
+		summarizeBy: none
+		sourceColumn: city_pair
+
+		annotation SummarizationSetBy = Automatic
+
+	column distance_km
+		dataType: int64
+		formatString: 0
+		lineageTag: dea3dcce-e06e-46cb-aefe-9a0e8edd2cbd
+		summarizeBy: sum
+		sourceColumn: distance_km
+
+		annotation SummarizationSetBy = Automatic
+
+	column origin_ibge_code
+		dataType: int64
+		formatString: 0
+		lineageTag: f6a6dce0-3d86-4148-82bb-43b644e53c9c
+		summarizeBy: none
+		sourceColumn: origin_ibge_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column destination_ibge_code
+		dataType: int64
+		formatString: 0
+		lineageTag: 945276f1-ac80-4710-ae18-8e5fdde1cd7a
+		summarizeBy: none
+		sourceColumn: destination_ibge_code
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Rota = m
+		mode: import
+		source =
+				let
+				    Fonte = GoogleBigQuery.Database([Implementation="2.0", BillingProject="competitor-price-history"]),
+				    #"competitor-price-history_Database" = Fonte{[Name="competitor-price-history",Kind="Database"]}[Data],
+				    dev_marts_Schema = #"competitor-price-history_Database"{[Name="dev_marts",Kind="Schema"]}[Data],
+				    dim_route_Table = dev_marts_Schema{[Name="dim_route",Kind="Table"]}[Data]
+				in
+				    dim_route_Table
+
+	annotation PBI_NavigationStepName = Navegação
+
+	annotation PBI_ResultType = Table
+

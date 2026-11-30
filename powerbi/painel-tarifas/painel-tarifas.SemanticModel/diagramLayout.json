@@ -1,0 +1,151 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 461,
+        "y": 75
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 1144.6149051153727,
+            "y": 478.33508059812971
+          },
+          "nodeIndex": "_Medidas",
+          "nodeLineageTag": "69da1bd3-8af2-4836-b792-af853db8faab",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 70.514644798976377,
+            "y": 904.14699025419372
+          },
+          "nodeIndex": "Classe",
+          "nodeLineageTag": "a0dc4c21-974b-4d58-85f9-a9bcb23b8fa2",
+          "size": {
+            "height": 152,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 348.85419063629939,
+            "y": 552.99980480314343
+          },
+          "nodeIndex": "Curva",
+          "nodeLineageTag": "bccbbe31-c022-4cc9-bf8b-f2d6df3995c7",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 50,
+            "y": 397.99877688249114
+          },
+          "nodeIndex": "DataCaptura",
+          "nodeLineageTag": "06ba98ce-9647-467a-a332-b0acc65a9822",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 623.67827899793508,
+            "y": -50
+          },
+          "nodeIndex": "DataSaida",
+          "nodeLineageTag": "b94f2cb4-21ee-4bb9-9ec0-809d7bf23032",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 910.61490511537272,
+            "y": 280.31226037042939
+          },
+          "nodeIndex": "Empresa",
+          "nodeLineageTag": "044e0a51-91b4-4191-8a2b-3c922330e0f7",
+          "size": {
+            "height": 176,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 843.79905989203223,
+            "y": 650.68666005717637
+          },
+          "nodeIndex": "Periodo",
+          "nodeLineageTag": "9ffb7bcb-d66c-4d71-9b5e-ec22c065c3c5",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 556.851852054318,
+            "y": 906.67016119625953
+          },
+          "nodeIndex": "Rota",
+          "nodeLineageTag": "08b43ce6-9dc3-46cc-86a3-c3e7a0cf4a37",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 336.72192362008718,
+            "y": 199.43798813307808
+          },
+          "nodeIndex": "Tarifa",
+          "nodeLineageTag": "78e3d70d-6770-4ac0-b3f6-2d21f9615fc2",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1440.6149051153727,
+            "y": 472.33508059812971
+          },
+          "nodeIndex": "Saida",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        }
+      ],
+      "name": "Todas as tabelas",
+      "zoomValue": 100,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "Todas as tabelas",
+  "defaultDiagram": "Todas as tabelas"
+}

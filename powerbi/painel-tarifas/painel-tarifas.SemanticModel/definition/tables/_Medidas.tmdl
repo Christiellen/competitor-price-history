@@ -1,0 +1,273 @@
+table _Medidas
+	lineageTag: 69da1bd3-8af2-4836-b792-af853db8faab
+
+	measure 'Saídas Monitoradas' = DISTINCTCOUNT ( Tarifa[departure_key] )
+		formatString: #,0
+		displayFolder: Visão geral
+		lineageTag: c4baaea8-c91c-4c00-8f9c-2ebc55b211b6
+
+	/// Volume de observações diárias de tarifas (inclui saídas repetidas em diferentes dias de captura).
+	measure 'Observações de Tarifa' = SUM ( Curva[our_departures] ) + SUM ( Curva[market_departures] )
+		formatString: #,0
+		displayFolder: Visão geral
+		lineageTag: 364521ee-c6db-4b04-873b-d0749b2bd01d
+
+	/// Índice de tarifa na MESMA antecedência: tarifa média do mercado / a nossa, só nas linhas em que os dois lados têm tarifa, com médias calculadas pelas somas exatas (our_fare_sum, market_fare_sum) sobre as saídas com tarifa. Mesma fórmula da métrica price_index do dbt (dbt/models/marts/_semantic.yml). Acima de 1: o mercado está mais caro.
+	measure 'Índice de Tarifa' =
+			VAR _linhas =
+			    FILTER ( Curva, Curva[our_priced_departures] > 0 && Curva[market_priced_departures] > 0 )
+			VAR _mercado =
+			    DIVIDE ( SUMX ( _linhas, Curva[market_fare_sum] ), SUMX ( _linhas, Curva[market_priced_departures] ) )
+			VAR _nossa =
+			    DIVIDE ( SUMX ( _linhas, Curva[our_fare_sum] ), SUMX ( _linhas, Curva[our_priced_departures] ) )
+			RETURN
+			    DIVIDE ( _mercado, _nossa )
+		formatString: 0.000
+		displayFolder: Visão geral
+		lineageTag: 9cb6a468-fe64-422f-b7ae-1b0b19092d07
+
+	/// Índice das capturas dos 7 dias anteriores à última semana de capturas (tempo da captura, não da saída).
+	measure 'Índice de Tarifa 7 dias antes' =
+			VAR _fim = MAX ( Curva[capture_date] )
+			RETURN
+			    CALCULATE ( [Índice de Tarifa], DATESINPERIOD ( DataCaptura[date_day], _fim - 7, -7, DAY ) )
+		formatString: 0.000
+		displayFolder: Visão geral
+		lineageTag: 0220f884-5008-435e-9200-47136d93d262
+
+	measure 'Variação do Índice (7 dias)' =
+			VAR _fim = MAX ( Curva[capture_date] )
+			VAR _atual =
+			    CALCULATE ( [Índice de Tarifa], DATESINPERIOD ( DataCaptura[date_day], _fim, -7, DAY ) )
+			RETURN
+			    _atual - [Índice de Tarifa 7 dias antes]
+		formatString: +0.000;-0.000;0.000
+		displayFolder: Visão geral
+		lineageTag: f4069d34-9c0a-4edc-ac40-3bac83b35e72
+
+	measure '% Mais Caros que Todos' =
+			VAR _comparaveis =
+			    CALCULATE ( COUNTROWS ( Curva ), Curva[price_position] IN { "mais caro que todos", "mais barato que todos", "dentro da faixa" } )
+			RETURN
+			    DIVIDE ( CALCULATE ( COUNTROWS ( Curva ), Curva[price_position] = "mais caro que todos" ), _comparaveis )
+		formatString: 0.0%
+		displayFolder: Visão geral
+		lineageTag: 58c242aa-4f06-43c4-aada-009b1a6b1813
+
+	measure '% Mais Baratos que Todos' =
+			VAR _comparaveis =
+			    CALCULATE ( COUNTROWS ( Curva ), Curva[price_position] IN { "mais caro que todos", "mais barato que todos", "dentro da faixa" } )
+			RETURN
+			    DIVIDE ( CALCULATE ( COUNTROWS ( Curva ), Curva[price_position] = "mais barato que todos" ), _comparaveis )
+		formatString: 0.0%
+		displayFolder: Visão geral
+		lineageTag: 242e6086-8e2e-466f-9ea6-4902f643a1bc
+
+	/// Soma exata das tarifas dividida pelas saídas com tarifa (não a média das médias de cada linha). Mesmas fórmulas de our_avg_fare e market_avg_fare no dbt.
+	measure 'Nossa Tarifa Média' = DIVIDE ( SUM ( Curva[our_fare_sum] ), SUM ( Curva[our_priced_departures] ) )
+		formatString: #,0.00
+		displayFolder: Curva de antecedência
+		lineageTag: 825b703b-d69a-4ce1-ad26-da9ca3db6dd0
+
+	measure 'Tarifa Média do Mercado' = DIVIDE ( SUM ( Curva[market_fare_sum] ), SUM ( Curva[market_priced_departures] ) )
+		formatString: #,0.00
+		displayFolder: Curva de antecedência
+		lineageTag: 8ee9bda0-fea9-4a7d-9426-b7b549118844
+
+	measure 'Menor Tarifa do Mercado' = MIN ( Curva[market_min_price] )
+		formatString: #,0.00
+		displayFolder: Curva de antecedência
+		lineageTag: 0d1e819f-8546-4037-8746-0e4bb3382800
+
+	/// Diferença percentual entre a nossa tarifa e a menor do mercado. Positivo: estamos acima do concorrente mais barato.
+	measure 'Distância para o Mais Barato' =
+			
+			VAR _linhas =
+			    FILTER ( Curva, Curva[our_priced_departures] > 0 && NOT ISBLANK ( Curva[market_min_price] ) )
+			VAR _nossa = SUMX ( _linhas, Curva[our_fare_sum] )
+			VAR _referencia = SUMX ( _linhas, Curva[market_min_price] * Curva[our_priced_departures] )
+			RETURN
+			    DIVIDE ( _nossa - _referencia, _referencia )
+		formatString: 0.0%
+		displayFolder: Curva de antecedência
+		lineageTag: 906a5cc1-4978-4fcc-b8cd-53b17447a47e
+
+	measure 'Taxa de Esgotamento - Nossa' = DIVIDE ( SUM ( Curva[our_sold_out_departures] ), SUM ( Curva[our_departures] ) )
+		formatString: 0.0%
+		displayFolder: Esgotamento (sinal de demanda)
+		lineageTag: 0e3b0fca-6625-42e3-8bbe-f2e49a93aa52
+
+	measure 'Taxa de Esgotamento - Mercado' = DIVIDE ( SUM ( Curva[market_sold_out_departures] ), SUM ( Curva[market_departures] ) )
+		formatString: 0.0%
+		displayFolder: Esgotamento (sinal de demanda)
+		lineageTag: c01db28e-70e9-437e-aee7-aaae6f5e3572
+
+	/// Por empresa, na tabela de snapshots
+	measure 'Taxa de Esgotamento' =
+			DIVIDE (
+			    CALCULATE ( COUNTROWS ( Tarifa ), Tarifa[is_sold_out] = TRUE () ),
+			    COUNTROWS ( Tarifa )
+			)
+		formatString: 0.0%
+		displayFolder: Esgotamento (sinal de demanda)
+		lineageTag: 7e5370f0-ea4f-4c23-8170-60427848dd0c
+
+	measure 'Tarifa Média' = AVERAGE ( Tarifa[price] )
+		formatString: #,0.00
+		displayFolder: Concorrentes
+		lineageTag: 2055a3ad-e83b-496c-836e-381ebbc2e1a8
+
+	/// Em quantas combinações rota x classe x saída x antecedência a empresa foi a mais barata. Usa o relacionamento inativo Curva[cheapest_competitor_id] -> Empresa.
+	measure 'Vezes que Foi o Mais Barato' =
+			
+			CALCULATE (
+			    COUNTROWS ( Curva ),
+			    USERELATIONSHIP ( Curva[cheapest_competitor_id], Empresa[competitor_id] ),
+			    NOT ISBLANK ( Curva[cheapest_competitor_id] )
+			)
+		formatString: #,0
+		displayFolder: Concorrentes
+		lineageTag: eda82bb0-8273-4929-978f-d9f7984b674b
+
+	/// Um período novo com tarifa anterior = uma mudança de tarifa.
+	measure 'Mudanças de Tarifa' =
+			CALCULATE (
+			    COUNTROWS ( Periodo ),
+			    NOT ISBLANK ( Periodo[previous_price] ),
+			    Periodo[is_sold_out] = FALSE ()
+			)
+		formatString: #,0
+		displayFolder: Concorrentes
+		lineageTag: 0aa6fc80-528c-4a61-971d-642934cc0eed
+
+	/// Média de mudanças por saída: mostra quem pratica precificação dinâmica. Perto de zero: tarifa fixa.
+	measure 'Mudanças por Saída' =
+			DIVIDE (
+			    [Mudanças de Tarifa],
+			    COUNTROWS (
+			        SUMMARIZE ( Periodo, Periodo[competitor_id], Periodo[route_id], Periodo[class_code], Periodo[departure_at] )
+			    )
+			)
+		formatString: 0.00
+		displayFolder: Concorrentes
+		lineageTag: 1338ad73-a4af-4a03-bc38-44a1fd6c8eb3
+
+	measure 'Variação Média por Mudança' =
+			CALCULATE (
+			    AVERAGE ( Periodo[pct_change_from_previous] ),
+			    NOT ISBLANK ( Periodo[previous_price] )
+			)
+		formatString: 0.0%
+		displayFolder: Concorrentes
+		lineageTag: efb56075-4091-41ca-ac85-44af55f06f23
+
+	measure 'Título Índice' =
+			VAR _i = [Índice de Tarifa]
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( _i ), "Sem dados comparáveis no período",
+			        ABS ( _i - 1 ) < 0.0005, "Paridade com o mercado",
+			        _i > 1, "Mercado " & FORMAT ( _i - 1, "0.0%" ) & " mais caro que nós",
+			        "Mercado " & FORMAT ( 1 - _i, "0.0%" ) & " mais barato que nós"
+			    )
+		displayFolder: Textos dinâmicos
+		lineageTag: a0ed46fd-7517-4646-94e9-7bb6623cd9a2
+
+	/// Data dos dados mais recentes, independente dos filtros da página.
+	measure 'Data da Última Captura' = "Capturas até " & FORMAT ( CALCULATE ( MAX ( Curva[capture_date] ), REMOVEFILTERS () ), "dd/mm/yyyy" )
+		displayFolder: Textos dinâmicos
+		lineageTag: c103bf85-2dbd-4b12-a87c-845e3d7b7c5c
+
+	measure 'Índice (saídas com curva completa)' =
+			
+			VAR _primeira = CALCULATE ( MIN ( Curva[capture_date] ), REMOVEFILTERS () )
+			VAR _ultima = CALCULATE ( MAX ( Curva[capture_date] ), REMOVEFILTERS () )
+			VAR _dia = MAX ( DataSaida[date_day] )
+			RETURN
+			    IF ( _dia >= _primeira + 60 && _dia <= _ultima, [Índice de Tarifa] )
+		displayFolder: Visão geral
+		lineageTag: 065b20f4-2945-4f27-bdcb-2a98b895e1d9
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	/// Cores de fundo da matriz: sinal da distância, neutro para zero ou ausência de comparação.
+	measure 'Cor da Distância para o Mais Barato' =
+			VAR _dist = [Distância para o Mais Barato]
+			RETURN
+			    SWITCH ( TRUE (), ISBLANK ( _dist ), "#FFFFFF", _dist < 0, "#DCEFE3", _dist > 0, "#FADBD8", "#EEF1F3" )
+		isHidden
+		displayFolder: Curva de antecedência
+		lineageTag: 3efafd4b-62ed-43b7-adb6-c12aeff3704d
+
+	measure 'Diferença do Mercado' =
+			
+			[Índice de Tarifa] - 1
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Visão geral
+		lineageTag: 07802a10-c5c4-4884-a327-a82ab202a77c
+
+	/// Limita a lista de horários à dimensão de saídas, sem relacionamentos bidirecionais.
+	measure 'Horário disponível no recorte' =
+			VAR _rotas = VALUES ( Rota[route_id] )
+			VAR _classes = VALUES ( Classe[class_code] )
+			VAR _dias = VALUES ( DataSaida[date_day] )
+			VAR _quantidade =
+			    CALCULATE (
+			        COUNTROWS ( 'Saida' ),
+			        KEEPFILTERS ( TREATAS ( _rotas, 'Saida'[route_id] ) ),
+			        KEEPFILTERS ( TREATAS ( _classes, 'Saida'[class_code] ) ),
+			        KEEPFILTERS ( TREATAS ( _dias, 'Saida'[departure_date] ) ),
+			        KEEPFILTERS ( NOT ISBLANK ( 'Saida'[departure_time] ) )
+			    )
+			RETURN
+			    IF ( _quantidade > 0, 1, 0 )
+		formatString: 0
+		isHidden
+		displayFolder: Saída (detalhe)
+		lineageTag: dfcaa698-7a64-426c-9a9f-5907ba699b65
+
+	/// Exige a seleção explícita de uma rota, classe, data e horário válidos.
+	measure 'Recorte da Saída Completo' =
+			VAR _unico =
+			    ISFILTERED ( Rota[city_pair] ) && HASONEVALUE ( Rota[route_id] )
+			        && ISFILTERED ( Classe[class_name] ) && HASONEVALUE ( Classe[class_code] )
+			        && ISFILTERED ( DataSaida[date_day] ) && HASONEVALUE ( DataSaida[date_day] )
+			        && ISFILTERED ( 'Saida'[departure_time] ) && HASONEVALUE ( 'Saida'[departure_time] )
+			        && NOT ISBLANK ( SELECTEDVALUE ( 'Saida'[departure_time] ) )
+			RETURN
+			    IF ( _unico && [Horário disponível no recorte] = 1, 1, 0 )
+		formatString: 0
+		isHidden
+		displayFolder: Saída (detalhe)
+		lineageTag: 413a122c-4c95-45d4-bb6f-bf71338e1a92
+
+	/// Diferencia a média agregada da investigação de uma saída específica.
+	measure 'Subtítulo Evolução da Tarifa' =
+			IF (
+			    [Recorte da Saída Completo] = 1,
+			    "Cada degrau representa uma mudança na tarifa observada entre capturas.",
+			    "Tarifa média por empresa no recorte. Selecione rota, classe, data e horário para investigar uma saída."
+			)
+		displayFolder: Saída (detalhe)
+		lineageTag: 91f6f462-3e79-45ca-a683-4dc3d2da3dcf
+
+	column Coluna
+		dataType: string
+		isHidden
+		lineageTag: 0bd67143-1124-47be-8350-aaf520c9cd03
+		summarizeBy: none
+		sourceColumn: Coluna
+
+		annotation SummarizationSetBy = Automatic
+
+	partition _Medidas = m
+		mode: import
+		source =
+				let
+				    Fonte = #table(type table [Coluna = text], {})
+				in
+				    Fonte
+
+	annotation PBI_ResultType = Table
+

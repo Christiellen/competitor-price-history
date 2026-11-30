@@ -7,12 +7,14 @@ tabelas e calcula as medidas.
 
 | Arquivo | Conteúdo |
 |---|---|
-| `medidas.dax` | Todas as medidas DAX, comentadas |
-| `tema-precos.json` | Tema de cores e fontes (Exibir > Temas > Procurar temas) |
+| `painel-tarifas/` | Projeto do painel (`.pbip`): relatório e modelo semântico em texto (TMDL) |
+| `medidas.dax` | Todas as medidas DAX, comentadas (as mesmas da tabela `_Medidas` do projeto) |
+| `tema-precos.json` | Tema de cores e fontes (Design > Temas > Procurar temas) |
 
-O `.pbix` não está versionado: é binário e contém os dados importados. Depois de
-montar o painel, salve os prints em `docs/` e, se quiser versionar o relatório,
-salve como **Projeto do Power BI (.pbip)**, que gera arquivos de texto.
+O painel é versionado como **Projeto do Power BI (.pbip)**, que guarda páginas,
+tabelas, relacionamentos e medidas em arquivos de texto: dá para revisar
+mudanças no Git. O cache com os dados importados (`.pbi/cache.abf`) fica fora do
+repositório; ao abrir o projeto, clique em **Atualizar**.
 
 ## 1. Conectar ao BigQuery
 
@@ -65,9 +67,10 @@ A `Saida` não se liga a `Rota`, `Classe` nem `Empresa`: esses filtros já chega
 às fatos direto, e um segundo caminho deixaria o modelo ambíguo. Por isso a
 `Saida` serve para filtrar por horário e para os atributos da saída, e a
 contagem de saídas usa `DISTINCTCOUNT ( Tarifa[departure_key] )`. Na
-segmentação de horário (`Saida[departure_hour_label]`), adicione o filtro de
-visual "Saídas Monitoradas não está em branco" para a lista mostrar só os
-horários que existem na rota, classe e data selecionadas.
+segmentação de horário (`Saida[departure_time]`), o filtro de visual
+"Horário disponível no recorte = 1" faz a lista mostrar só os horários que
+existem na rota, classe e data selecionadas (a medida leva esses filtros à
+`Saida` com `TREATAS`).
 
 Ajustes de coluna:
 - Oculte as chaves (`*_id`, `*_key`) e `ingested_at`.
@@ -111,7 +114,7 @@ Crie uma tabela vazia `_Medidas` (Inserir dados > OK) e cole as medidas de
 - Matriz: empresa x classe com `Tarifa Média` e `Variação Média por Mudança`.
 
 **Saída (detalhe)**
-- Segmentações: rota, classe, data da saída e horário (`Saida[departure_hour_label]`), todas de seleção única.
+- Segmentações: rota, classe e data da saída com seleção única; horário (`Saida[departure_time]`) com seleção múltipla, para comparar todas as empresas do dia ou isolar uma saída.
 - Linhas em degrau: `Tarifa Média` por `DataCaptura[date_day]`, legenda = empresa.
 - Tabela de `Periodo`: empresa, `price`, `is_sold_out`, `valid_from`, `valid_to`, `days_before_departure_start`, `pct_change_from_previous`.
 

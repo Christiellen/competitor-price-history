@@ -1,0 +1,213 @@
+table Periodo
+	lineageTag: 9ffb7bcb-d66c-4d71-9b5e-ec22c065c3c5
+
+	column fare_interval_key
+		dataType: string
+		isHidden
+		lineageTag: 1971ddfd-eaa9-4a1b-b000-7d5dba06fdb5
+		summarizeBy: none
+		sourceColumn: fare_interval_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column competitor_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 183585c4-6ae8-4ca2-b5c2-62da60b57f5f
+		summarizeBy: none
+		sourceColumn: competitor_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column route_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: d9a43652-e27f-48ed-97a3-327bd28f4129
+		summarizeBy: none
+		sourceColumn: route_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column class_code
+		dataType: string
+		isHidden
+		lineageTag: 243fd630-1995-4707-888d-8fccac9a380c
+		summarizeBy: none
+		sourceColumn: class_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column departure_at
+		dataType: dateTime
+		formatString: dd/mm/yyyy hh:nn
+		lineageTag: df376236-d351-467c-9e1c-280e0f0c2a21
+		summarizeBy: none
+		sourceColumn: departure_at
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isCustom":true}
+
+	column departure_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 6e6d09c8-d744-45a2-9a7c-da6b4e3b0496
+		summarizeBy: none
+		sourceColumn: departure_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column price
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 41a48328-3b26-4748-bfc9-8331d39de808
+		summarizeBy: sum
+		sourceColumn: price
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column is_sold_out
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 8456c1b9-0e15-4cc8-a99d-0cc2b1323f34
+		summarizeBy: none
+		sourceColumn: is_sold_out
+
+		annotation SummarizationSetBy = Automatic
+
+	column valid_from
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 8a78a80d-b47f-42c8-a438-e5fc7af405fb
+		summarizeBy: none
+		sourceColumn: valid_from
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+		annotation PBI_FormatHint = {"isDateTimeCustom":true}
+
+	column last_seen_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 09794264-422d-48fb-92c4-c69cf12f4db2
+		summarizeBy: none
+		sourceColumn: last_seen_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column valid_to
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 5fe0673d-bbbb-4fa9-84c4-652bb8babb2f
+		summarizeBy: none
+		sourceColumn: valid_to
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+		annotation PBI_FormatHint = {"isDateTimeCustom":true}
+
+	column is_last_period
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: e7c977b8-9dad-4a5c-a11a-0aed85066b36
+		summarizeBy: none
+		sourceColumn: is_last_period
+
+		annotation SummarizationSetBy = Automatic
+
+	column days_before_departure_start
+		dataType: int64
+		formatString: 0
+		lineageTag: e34e8c09-761f-4226-9e0b-d5eecc407f9f
+		summarizeBy: sum
+		sourceColumn: days_before_departure_start
+
+		annotation SummarizationSetBy = Automatic
+
+	column days_before_departure_end
+		dataType: int64
+		formatString: 0
+		lineageTag: bd69ba4a-020d-49c6-a8f5-c061bd609b88
+		summarizeBy: sum
+		sourceColumn: days_before_departure_end
+
+		annotation SummarizationSetBy = Automatic
+
+	column previous_price
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 12762141-39c7-49a7-8fc6-aa0326effac2
+		summarizeBy: sum
+		sourceColumn: previous_price
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column pct_change_from_previous
+		dataType: double
+		formatString: 0.0%
+		lineageTag: 67d389e7-18c7-4dd0-aab6-cae5ea4dd6c7
+		summarizeBy: sum
+		sourceColumn: pct_change_from_previous
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column days_captured
+		dataType: int64
+		formatString: 0
+		lineageTag: e8d040e6-83e5-4df4-b29f-b49188ebc30a
+		summarizeBy: sum
+		sourceColumn: days_captured
+
+		annotation SummarizationSetBy = Automatic
+
+	column ingested_at
+		dataType: dateTime
+		isHidden
+		formatString: General Date
+		lineageTag: 6f222982-cfe8-41fd-ab18-5db865f7c6e9
+		summarizeBy: none
+		sourceColumn: ingested_at
+
+		annotation SummarizationSetBy = Automatic
+
+	column departure_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 1e38df82-3027-41b7-bf5d-62c6d4dbf5fe
+		summarizeBy: none
+		sourceColumn: departure_key
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Periodo = m
+		mode: import
+		source =
+				let
+				    Fonte = GoogleBigQuery.Database([Implementation="2.0", BillingProject="competitor-price-history"]),
+				    #"competitor-price-history_Database" = Fonte{[Name="competitor-price-history",Kind="Database"]}[Data],
+				    dev_marts_Schema = #"competitor-price-history_Database"{[Name="dev_marts",Kind="Schema"]}[Data],
+				    fct_fare_interval_Table = dev_marts_Schema{[Name="fct_fare_interval",Kind="Table"]}[Data]
+				in
+				    fct_fare_interval_Table
+
+	annotation PBI_NavigationStepName = Navegação
+
+	annotation PBI_ResultType = Table
+

@@ -41,11 +41,31 @@ VAR _nossa =
 RETURN
     DIVIDE ( _mercado, _nossa )
 
+// Variação no TEMPO DA CAPTURA: índice das capturas dos últimos 7 dias contra
+// o dos 7 dias anteriores ("o mercado ficou mais caro ou mais barato na última
+// semana?"). Deslocar o filtro de data da SAÍDA em 7 dias, como na primeira
+// versão, compara conjuntos quase iguais e dá sempre perto de zero.
 Índice de Tarifa 7 dias antes =
-CALCULATE ( [Índice de Tarifa], DATEADD ( DataSaida[date_day], -7, DAY ) )
+VAR _fim = MAX ( Curva[capture_date] )
+RETURN
+    CALCULATE ( [Índice de Tarifa], DATESINPERIOD ( DataCaptura[date_day], _fim - 7, -7, DAY ) )
 
 Variação do Índice (7 dias) =
-[Índice de Tarifa] - [Índice de Tarifa 7 dias antes]
+VAR _fim = MAX ( Curva[capture_date] )
+VAR _atual =
+    CALCULATE ( [Índice de Tarifa], DATESINPERIOD ( DataCaptura[date_day], _fim, -7, DAY ) )
+RETURN
+    _atual - [Índice de Tarifa 7 dias antes]
+
+// Índice só para saídas com a curva de antecedência completa: depois de 60
+// dias do início das capturas e até a última captura. Saídas fora disso só
+// foram vistas com parte das antecedências, e a mistura distorce a linha.
+Índice (saídas com curva completa) =
+VAR _primeira = CALCULATE ( MIN ( Curva[capture_date] ), REMOVEFILTERS () )
+VAR _ultima = CALCULATE ( MAX ( Curva[capture_date] ), REMOVEFILTERS () )
+VAR _dia = MAX ( DataSaida[date_day] )
+RETURN
+    IF ( _dia >= _primeira + 60 && _dia <= _ultima, [Índice de Tarifa] )
 
 % Mais Caros que Todos =
 VAR _comparaveis =
@@ -92,6 +112,13 @@ RETURN
 // divergem a partir de zero. Positivo: o mercado está mais caro que nós.
 Diferença do Mercado =
 [Índice de Tarifa] - 1
+
+// Cor de fundo por regra (verde abaixo do mais barato, vermelho acima), usada
+// na matriz rota x antecedência. Oculta no modelo.
+Cor da Distância para o Mais Barato =
+VAR _dist = [Distância para o Mais Barato]
+RETURN
+    SWITCH ( TRUE (), ISBLANK ( _dist ), "#FFFFFF", _dist < 0, "#DCEFE3", _dist > 0, "#FADBD8", "#EEF1F3" )
 
 
 // ---------- Esgotamento (sinal de demanda) ----------
@@ -167,5 +194,47 @@ RETURN
         "Mercado " & FORMAT ( 1 - _i, "0.0%" ) & " mais barato que nós"
     )
 
+// Data dos dados mais recentes, independente dos filtros da página (sem o
+// REMOVEFILTERS, a página de detalhe mostraria a data da saída selecionada).
 Data da Última Captura =
-"Capturas até " & FORMAT ( MAX ( Curva[capture_date] ), "dd/mm/yyyy" )
+"Capturas até " & FORMAT ( CALCULATE ( MAX ( Curva[capture_date] ), REMOVEFILTERS () ), "dd/mm/yyyy" )
+
+
+// ---------- Saída (detalhe) ----------
+
+// 1 quando há saída na rota, classe e data selecionadas. A tabela Saída não se
+// liga a Rota, Classe e DataSaida (evita caminho ambíguo no modelo), por isso
+// os filtros são levados com TREATAS. Usada como filtro de visual na
+// segmentação de horário, para listar só os horários que existem no recorte.
+Horário disponível no recorte =
+VAR _rotas = VALUES ( Rota[route_id] )
+VAR _classes = VALUES ( Classe[class_code] )
+VAR _dias = VALUES ( DataSaida[date_day] )
+VAR _quantidade =
+    CALCULATE (
+        COUNTROWS ( Saida ),
+        KEEPFILTERS ( TREATAS ( _rotas, Saida[route_id] ) ),
+        KEEPFILTERS ( TREATAS ( _classes, Saida[class_code] ) ),
+        KEEPFILTERS ( TREATAS ( _dias, Saida[departure_date] ) ),
+        KEEPFILTERS ( NOT ISBLANK ( Saida[departure_time] ) )
+    )
+RETURN
+    IF ( _quantidade > 0, 1, 0 )
+
+// 1 quando rota, classe, data e horário apontam para uma única saída.
+Recorte da Saída Completo =
+VAR _unico =
+    ISFILTERED ( Rota[city_pair] ) && HASONEVALUE ( Rota[route_id] )
+        && ISFILTERED ( Classe[class_name] ) && HASONEVALUE ( Classe[class_code] )
+        && ISFILTERED ( DataSaida[date_day] ) && HASONEVALUE ( DataSaida[date_day] )
+        && ISFILTERED ( Saida[departure_time] ) && HASONEVALUE ( Saida[departure_time] )
+        && NOT ISBLANK ( SELECTEDVALUE ( Saida[departure_time] ) )
+RETURN
+    IF ( _unico && [Horário disponível no recorte] = 1, 1, 0 )
+
+Subtítulo Evolução da Tarifa =
+IF (
+    [Recorte da Saída Completo] = 1,
+    "Cada degrau representa uma mudança na tarifa observada entre capturas.",
+    "Tarifa média por empresa no recorte. Selecione rota, classe, data e horário para investigar uma saída."
+)

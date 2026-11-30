@@ -1,0 +1,53 @@
+table Empresa
+	lineageTag: 044e0a51-91b4-4191-8a2b-3c922330e0f7
+
+	column competitor_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 8941de73-dcdf-45c5-95df-02767f1a1401
+		summarizeBy: none
+		sourceColumn: competitor_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column competitor_name
+		dataType: string
+		lineageTag: 92c86b16-8d4f-4d1c-96cb-84cfaaca7fb9
+		summarizeBy: none
+		sourceColumn: competitor_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column channel
+		dataType: string
+		lineageTag: d6b20301-73c8-4e74-9f82-9435957db6e1
+		summarizeBy: none
+		sourceColumn: channel
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_own_company
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 8444b253-c144-4c26-99f6-82c4ccd59fc6
+		summarizeBy: none
+		sourceColumn: is_own_company
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Empresa = m
+		mode: import
+		source =
+				let
+				    Fonte = GoogleBigQuery.Database([Implementation="2.0", BillingProject="competitor-price-history"]),
+				    #"competitor-price-history_Database" = Fonte{[Name="competitor-price-history",Kind="Database"]}[Data],
+				    dev_marts_Schema = #"competitor-price-history_Database"{[Name="dev_marts",Kind="Schema"]}[Data],
+				    dim_competitor_Table = dev_marts_Schema{[Name="dim_competitor",Kind="Table"]}[Data]
+				in
+				    dim_competitor_Table
+
+	annotation PBI_NavigationStepName = Navegação
+
+	annotation PBI_ResultType = Table
+

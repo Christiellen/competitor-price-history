@@ -1,0 +1,65 @@
+relationship AutoDetected_0ed1aba6-9d98-45af-9441-6a838478701a
+	fromColumn: Curva.route_id
+	toColumn: Rota.route_id
+
+relationship AutoDetected_f28ef0fe-7501-48ef-93ae-a1678a383f9b
+	fromColumn: Tarifa.route_id
+	toColumn: Rota.route_id
+
+relationship AutoDetected_c4437284-09a4-4d06-96e7-893c51afa606
+	fromColumn: Periodo.route_id
+	toColumn: Rota.route_id
+
+relationship AutoDetected_1f2addee-ad9f-4d1b-834a-0cde9e2f0168
+	fromColumn: Curva.class_code
+	toColumn: Classe.class_code
+
+relationship AutoDetected_993da18e-73a2-44a7-bc92-2453e362c255
+	fromColumn: Tarifa.class_code
+	toColumn: Classe.class_code
+
+relationship AutoDetected_1a835a97-1c8e-4fbb-9d4f-81f19a661359
+	fromColumn: Periodo.class_code
+	toColumn: Classe.class_code
+
+relationship AutoDetected_5925783a-b3a7-43e0-ab78-ebae4953dbe2
+	fromColumn: Tarifa.competitor_id
+	toColumn: Empresa.competitor_id
+
+relationship AutoDetected_200d50f9-9d77-406d-95d3-79558053f897
+	fromColumn: Periodo.competitor_id
+	toColumn: Empresa.competitor_id
+
+relationship e07481ab-f6e5-40d9-8c56-dc0ab16c23fa
+	fromColumn: Curva.departure_date
+	toColumn: DataSaida.date_day
+
+relationship b0b51675-d28c-472b-99d0-91e56185f552
+	fromColumn: Curva.capture_date
+	toColumn: DataCaptura.date_day
+
+relationship 00aa1fff-d7b6-45c9-a677-d6f31e77ac4f
+	fromColumn: Tarifa.departure_date
+	toColumn: DataSaida.date_day
+
+relationship 9853c79a-da46-455f-b5cf-7024d829700d
+	fromColumn: Tarifa.capture_date
+	toColumn: DataCaptura.date_day
+
+relationship bb2e5e41-0ff0-47af-abb1-74c7bd961b54
+	fromColumn: Periodo.departure_date
+	toColumn: DataSaida.date_day
+
+relationship 9d4a448a-3d06-47b4-a94b-df0505fbfb1f
+	isActive: false
+	fromColumn: Curva.cheapest_competitor_id
+	toColumn: Empresa.competitor_id
+
+relationship 5272c044-1706-c36d-7621-362433000329
+	fromColumn: Tarifa.departure_key
+	toColumn: Saida.departure_key
+
+relationship 69aa9743-135d-61b9-cdbf-c8998450288f
+	fromColumn: Periodo.departure_key
+	toColumn: Saida.departure_key
+

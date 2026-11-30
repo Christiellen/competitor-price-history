@@ -1,0 +1,211 @@
+table Saida
+	lineageTag: e7965037-6658-40ea-8efd-e7cbf30e0e35
+
+	column departure_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 6e5b36b0-1cb6-489a-a897-a6bd198ddf4b
+		summarizeBy: none
+		sourceColumn: departure_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column competitor_id
+		dataType: int64
+		formatString: 0
+		lineageTag: e11c8f6e-3cf2-4d67-a0e9-93dfd77199a9
+		summarizeBy: sum
+		sourceColumn: competitor_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column route_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 832976df-1a6a-414a-9209-49955fad309e
+		summarizeBy: sum
+		sourceColumn: route_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column class_code
+		dataType: string
+		lineageTag: 33e07ed9-90c5-4d28-ba53-7cd142d89785
+		summarizeBy: none
+		sourceColumn: class_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column departure_at
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 06323929-8425-46eb-bca7-cc00e6ce698c
+		summarizeBy: none
+		sourceColumn: departure_at
+
+		annotation SummarizationSetBy = Automatic
+
+	column departure_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: a2af49dd-21f1-4d04-a6dd-4e192e5189b6
+		summarizeBy: none
+		sourceColumn: departure_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column departure_time
+		dataType: dateTime
+		formatString: Long Time
+		lineageTag: 95085278-f651-4d2b-9fcb-48b5c1fe6beb
+		summarizeBy: none
+		sourceColumn: departure_time
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Time
+
+	column departure_hour_label
+		dataType: string
+		lineageTag: d86f870e-849e-44f6-b455-d7f0c3bbf5b0
+		summarizeBy: none
+		sourceColumn: departure_hour_label
+
+		annotation SummarizationSetBy = Automatic
+
+	column first_capture_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: eb98b086-5ab1-4550-872b-ebf95a2f6c5d
+		summarizeBy: none
+		sourceColumn: first_capture_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column last_capture_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 86359a62-c3b0-4f9a-a35c-22bb355fbf6e
+		summarizeBy: none
+		sourceColumn: last_capture_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column days_captured
+		dataType: int64
+		formatString: 0
+		lineageTag: ff0d696e-f73b-4b82-a64c-4dfe07f82604
+		summarizeBy: sum
+		sourceColumn: days_captured
+
+		annotation SummarizationSetBy = Automatic
+
+	column max_days_before_departure
+		dataType: int64
+		formatString: 0
+		lineageTag: 06a5346f-3ac1-42e2-bd80-08479a18f04b
+		summarizeBy: sum
+		sourceColumn: max_days_before_departure
+
+		annotation SummarizationSetBy = Automatic
+
+	column min_price
+		dataType: double
+		lineageTag: d69afe90-35c1-41dc-a1a7-c417d39ab788
+		summarizeBy: sum
+		sourceColumn: min_price
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column max_price
+		dataType: double
+		lineageTag: 77b3b9ec-122a-444a-81aa-45ca7c1dae9b
+		summarizeBy: sum
+		sourceColumn: max_price
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column first_price
+		dataType: double
+		lineageTag: fe25d029-4aa8-45ee-b6cd-cc0f60a6736f
+		summarizeBy: sum
+		sourceColumn: first_price
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column last_price
+		dataType: double
+		lineageTag: a1605341-2f84-405b-ab21-7e56ded87306
+		summarizeBy: sum
+		sourceColumn: last_price
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column was_sold_out
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: b6cd55c9-f14a-4b45-8afe-1fcb150af1a3
+		summarizeBy: none
+		sourceColumn: was_sold_out
+
+		annotation SummarizationSetBy = Automatic
+
+	column first_sold_out_days_before
+		dataType: int64
+		formatString: 0
+		lineageTag: 1b20740c-9aaf-4161-912d-8bae9542d071
+		summarizeBy: sum
+		sourceColumn: first_sold_out_days_before
+
+		annotation SummarizationSetBy = Automatic
+
+	column fare_periods
+		dataType: int64
+		formatString: 0
+		lineageTag: 7c046010-8b46-4576-a2bb-9c7567e36d76
+		summarizeBy: sum
+		sourceColumn: fare_periods
+
+		annotation SummarizationSetBy = Automatic
+
+	column ingested_at
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 556b1ba4-1029-4f39-8955-2fd8bc294a30
+		summarizeBy: none
+		sourceColumn: ingested_at
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Saida = m
+		mode: import
+		source =
+				let
+				    Fonte = GoogleBigQuery.Database([BillingProject="competitor-price-history", Implementation="2.0"]),
+				    #"competitor-price-history_Database" = Fonte{[Name="competitor-price-history",Kind="Database"]}[Data],
+				    dev_marts_Schema = #"competitor-price-history_Database"{[Name="dev_marts",Kind="Schema"]}[Data],
+				    dim_departure_Table = dev_marts_Schema{[Name="dim_departure",Kind="Table"]}[Data]
+				in
+				    dim_departure_Table
+
+	changedProperty = Name
+
+	annotation PBI_NavigationStepName = Navegação
+
+	annotation PBI_ResultType = Table
+
