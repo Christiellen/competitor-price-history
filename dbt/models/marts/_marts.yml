@@ -175,6 +175,14 @@ models:
               arguments:
                 to: ref('dim_competitor')
                 field: competitor_id
+      - name: departure_key
+        description: Chave inteira da saída (macro departure_key). Liga a dim_departure.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_departure')
+                field: departure_key
       - name: competitor_channel
         description: Canal da empresa vigente na data da captura (join por intervalo com dim_competitor_history).
         data_tests:
@@ -209,6 +217,14 @@ models:
     columns:
       - name: fare_interval_key
         data_tests: [unique, not_null]
+      - name: departure_key
+        description: Chave inteira da saída (macro departure_key). Liga a dim_departure.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_departure')
+                field: departure_key
       - name: valid_from
         description: Primeira data de captura do período (incluída).
       - name: valid_to
@@ -323,6 +339,43 @@ models:
         data_type: timestamp
         description: Maior ingestão entre as capturas da linha. Marca d'água da carga incremental.
         constraints: [{type: not_null}]
+
+  - name: dim_departure
+    description: >
+      Uma linha por saída (empresa, rota, classe, data e hora). Liga o snapshot
+      diário e os períodos de tarifa pela mesma saída e resume a vida dela:
+      primeira e última captura, faixa de preço, preço inicial e final,
+      esgotamento e número de períodos de tarifa.
+    config:
+      meta:
+        owner: analytics-engineering
+        grain: uma saída (empresa x rota x classe x data e hora)
+        ai_context: >
+          Use para contar saídas (uma linha = uma saída) e para perguntas sobre
+          a saída como um todo: quantas esgotaram, com que antecedência
+          esgotaram, quanto o preço subiu da primeira à última captura. Para a
+          evolução diária do preço, use fct_fare_snapshot_daily.
+    data_tests:
+      # a chave é um hash: este teste pega colisão do FARM_FINGERPRINT
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [competitor_id, route_id, class_code, departure_at]
+      - dbt_utils.expression_is_true:
+          name: departure_price_range_is_ordered
+          arguments:
+            expression: "min_price is null or (min_price <= max_price and first_price between min_price and max_price and last_price between min_price and max_price)"
+    columns:
+      - name: departure_key
+        description: FARM_FINGERPRINT de empresa, rota, classe e data e hora da saída (INT64).
+        data_tests: [unique, not_null]
+      - name: departure_hour_label
+        description: Horário da saída em texto (HH:MM), para segmentação no painel.
+      - name: first_sold_out_days_before
+        description: Maior antecedência em que a saída apareceu esgotada. Nula se nunca esgotou.
+      - name: fare_periods
+        description: Quantos períodos de mesma tarifa a saída teve (fct_fare_interval).
+      - name: ingested_at
+        description: Maior ingestão entre as capturas da saída. Marca d'água da carga incremental.
 
   - name: dim_competitor_history
     description: >

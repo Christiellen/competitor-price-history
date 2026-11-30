@@ -48,6 +48,7 @@ with periods as (
 select
     {{ dbt_utils.generate_surrogate_key(['competitor_id', 'route_id', 'class_code', 'departure_at', 'valid_from']) }}
                                                              as fare_interval_key,
+    {{ departure_key() }}                                    as departure_key,
     competitor_id,
     route_id,
     class_code,

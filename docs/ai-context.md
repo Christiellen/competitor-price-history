@@ -33,7 +33,11 @@ alucinação: qual tabela usar, como agregar e o que um valor nulo significa.
    `dim_competitor_history` / `dim_route_history` com a mesma regra de
    intervalo semiaberto. `fct_fare_snapshot_daily.competitor_channel` já é o
    canal da época da captura.
-8. **Fato de capturas não é para responder preço.** `fct_fare_capture` tem
+8. **Contar saídas: `dim_departure`.** Uma linha por saída (empresa, rota,
+   classe, data e hora). Para "quantas saídas esgotaram" ou "quanto o preço
+   subiu da primeira à última captura", use essa tabela, não a soma de linhas
+   do snapshot diário (que tem uma linha por dia de captura).
+9. **Fato de capturas não é para responder preço.** `fct_fare_capture` tem
    várias capturas por saída no mesmo dia; serve para auditoria e qualidade.
 
 ## Onde está o significado de cada coisa

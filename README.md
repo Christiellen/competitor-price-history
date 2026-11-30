@@ -66,6 +66,7 @@ contract, da partição e do cluster:
 | `fct_fare_snapshot_daily` | concorrente x rota x saída x classe x dia de captura (última captura do dia) | incremental, `insert_overwrite`, partição por `capture_date` |
 | `fct_fare_interval` | período de mesma tarifa (ou de esgotamento) de uma saída | incremental, `insert_overwrite`, partição diária por `departure_date` |
 | `agg_fare_curve` | rota x classe x data da saída x antecedência: nossa tarifa x mercado | incremental, `insert_overwrite`, partição por `departure_date`, contract |
+| `dim_departure` | uma saída: empresa x rota x classe x data e hora, com chave `INT64` (`FARM_FINGERPRINT`) e resumo da saída | incremental, `insert_overwrite`, partição diária por `departure_date` |
 | `dim_route`, `dim_service_class`, `dim_competitor`, `dim_date` | um registro por chave | tabela |
 | `snap_routes`, `snap_competitors` | uma versão de cada cadastro (SCD tipo 2) | snapshot, estratégia `check` |
 | `dim_route_history`, `dim_competitor_history` | uma versão de cada cadastro por dia de vigência, `[valid_from, valid_to)` | tabela, gerada pela macro `scd2_history` |
@@ -101,6 +102,12 @@ Decisões principais:
   em `America/Sao_Paulo`: uma captura às 22h já é o dia seguinte em UTC.
   `departure_at` é DATETIME, sem fuso, como aparece no site.
 - **Dinheiro em NUMERIC**, não FLOAT.
+- **Chave da saída em INT64.** A `dim_departure` liga o snapshot diário e os
+  períodos de tarifa pela mesma saída (`departure_key`, gerada pela macro
+  `departure_key` com `FARM_FINGERPRINT`). Chave inteira, e não o hash em texto
+  do `generate_surrogate_key`, porque no Power BI ela comprime melhor e deixa
+  relacionamentos e `DISTINCTCOUNT` mais baratos. Um teste no grão natural pega
+  uma eventual colisão do hash.
 - **Cadastro na data do fato.** Os snapshots guardam cada versão de rotas e
   empresas; a macro `scd2_history` transforma cada snapshot numa dimensão por
   data, e o snapshot diário de tarifas traz o canal da empresa **vigente na data
@@ -120,7 +127,7 @@ usa **datas de captura afetadas** (`dbt/macros/incremental_dates.sql`):
 3. o modelo reprocessa essas datas por inteiro, e o `insert_overwrite` substitui
    só essas partições.
 
-A `fct_fare_interval` e o `agg_fare_curve` seguem a mesma ideia no outro eixo:
+A `fct_fare_interval`, o `agg_fare_curve` e a `dim_departure` seguem a mesma ideia no outro eixo:
 **datas de saída afetadas**. Uma captura nova de uma saída pode estender o
 último período de tarifa ou mudar a média do mercado daquela saída, então todas
 as linhas da data de saída são recalculadas e a partição diária é substituída.
@@ -202,8 +209,8 @@ Resultado com os dados padrão (180 dias, 2.467.752 capturas):
 
 | Execução | Resultado |
 |---|---|
-| `dbt build --full-refresh` (carga completa) | 85 nós: 81 aprovados, 3 alertas, 0 erros, em cerca de 1 min |
-| `dbt build --select fct_fare_capture+` (incremental) | 40 nós: 36 aprovados, 3 alertas, 0 erros; 4 datas de captura e 39 datas de saída afetadas reprocessadas |
+| `dbt build --full-refresh` (carga completa) | 94 nós: 90 aprovados, 3 alertas, 0 erros, em cerca de 1,5 min |
+| `dbt build --select fct_fare_capture+` (incremental) | 49 nós: 45 aprovados, 3 alertas, 0 erros; 4 datas de captura e 39 datas de saída afetadas reprocessadas |
 | `dbt source freshness` | aprovado |
 
 Os três alertas são os previstos: 7.200 capturas fora da nossa malha e 6.480 com
@@ -214,11 +221,12 @@ e saem do snapshot diário.
 | Modelo | Linhas | Carga completa | Incremental | Redução |
 |---|---|---|---|---|
 | `fct_fare_capture` | 2,4 milhões | 247,6 MiB | 22,7 MiB | 11x |
-| `fct_fare_snapshot_daily` | 2,2 milhões | 272,3 MiB | 13,6 MiB | 20x |
-| `fct_fare_interval` | 423,4 mil | 166,8 MiB | 14,1 MiB | 12x |
+| `fct_fare_snapshot_daily` | 2,2 milhões | 272,3 MiB | 14,4 MiB | 19x |
+| `fct_fare_interval` | 423,4 mil | 166,8 MiB | 14,8 MiB | 11x |
 | `agg_fare_curve` | 498,8 mil | 132,8 MiB | 24,9 MiB | 5x |
+| `dim_departure` | 90,4 mil | 170,1 MiB | 5,0 MiB | 34x |
 
-O incremental por datas afetadas processa de 5 a 20 vezes menos bytes que a
+O incremental por datas afetadas processa de 5 a 34 vezes menos bytes que a
 carga completa. O `agg_fare_curve` ganha menos porque lê o snapshot diário pela
 data da saída, que é a segunda coluna do cluster (a partição é por data de
 captura): o BigQuery descarta menos blocos. O ganho cresce com o histórico,
@@ -332,7 +340,7 @@ competitor-price-history/
 │   │   └── marts/{_semantic,_exposures}.yml, _docs.md
 │   ├── snapshots/_snapshots.yml
 │   ├── seeds/service_class_map.csv
-│   ├── macros/{incremental_dates,antecedence_band,scd2_history}.sql
+│   ├── macros/{incremental_dates,antecedence_band,scd2_history,departure_key}.sql
 │   ├── tests/generic/{volume_vs_baseline,has_expected_columns}.sql
 │   ├── tests/
 │   ├── analyses/

@@ -24,4 +24,5 @@ exposures:
       - ref('dim_service_class')
       - ref('dim_competitor')
       - ref('dim_date')
+      - ref('dim_departure')
 

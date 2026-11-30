@@ -46,6 +46,7 @@ ranked as (
 )
 
 select
+    {{ departure_key('r.competitor_id', 'r.route_id', 'r.class_code', 'r.departure_at') }} as departure_key,
     r.competitor_id,
     r.route_id,
     r.class_code,

@@ -28,6 +28,7 @@ salve como **Projeto do Power BI (.pbip)**, que gera arquivos de texto.
 | `dim_route` | `Rota` | dimensão |
 | `dim_service_class` | `Classe` | dimensão |
 | `dim_competitor` | `Empresa` | dimensão (inclui a nossa, `is_own_company`) |
+| `dim_departure` | `Saida` | dimensão de saídas (empresa x rota x classe x data e hora) |
 | `dim_date` | `DataSaida` | dimensão de datas, papel "data da saída" |
 | `dim_date` (Referência) | `DataCaptura` | dimensão de datas, papel "data da captura" |
 
@@ -54,9 +55,19 @@ Rota[route_id]         1 ──* Curva[route_id]        (e Tarifa, Periodo)
 Classe[class_code]     1 ──* Curva[class_code]      (e Tarifa, Periodo)
 Empresa[competitor_id] 1 ──* Tarifa[competitor_id]  (e Periodo)
 Empresa[competitor_id] 1 ┄┄* Curva[cheapest_competitor_id]   (INATIVO)
+Saida[departure_key]   1 ──* Tarifa[departure_key]
+Saida[departure_key]   1 ──* Periodo[departure_key]
 ```
 
 Todos com filtro em direção única, das dimensões para as fatos.
+
+A `Saida` não se liga a `Rota`, `Classe` nem `Empresa`: esses filtros já chegam
+às fatos direto, e um segundo caminho deixaria o modelo ambíguo. Por isso a
+`Saida` serve para filtrar por horário e para os atributos da saída, e a
+contagem de saídas usa `DISTINCTCOUNT ( Tarifa[departure_key] )`. Na
+segmentação de horário (`Saida[departure_hour_label]`), adicione o filtro de
+visual "Saídas Monitoradas não está em branco" para a lista mostrar só os
+horários que existem na rota, classe e data selecionadas.
 
 Ajustes de coluna:
 - Oculte as chaves (`*_id`, `*_key`) e `ingested_at`.
@@ -100,7 +111,7 @@ Crie uma tabela vazia `_Medidas` (Inserir dados > OK) e cole as medidas de
 - Matriz: empresa x classe com `Tarifa Média` e `Variação Média por Mudança`.
 
 **Saída (detalhe)**
-- Segmentações: rota, classe e data da saída (seleção única).
+- Segmentações: rota, classe, data da saída e horário (`Saida[departure_hour_label]`), todas de seleção única.
 - Linhas em degrau: `Tarifa Média` por `DataCaptura[date_day]`, legenda = empresa.
 - Tabela de `Periodo`: empresa, `price`, `is_sold_out`, `valid_from`, `valid_to`, `days_before_departure_start`, `pct_change_from_previous`.
 
