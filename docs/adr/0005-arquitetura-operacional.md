@@ -34,29 +34,36 @@ Cloud Workflows: pipeline-tarifas
         │ 1. Cloud Run Job "ingestao"   → load_to_bigquery.py --start D-1 --end D-1
         │ 2. Cloud Run Job "dbt"        → dbt source freshness
         │ 3. Cloud Run Job "dbt"        → dbt build
-        │    (falha em qualquer passo interrompe os seguintes)
+        │ 4. API do Power BI            → atualização do modelo semântico
+        │    (falha em qualquer passo interrompe os seguintes: o painel só
+        │     é atualizado depois de um build sem erro)
         ▼
 BigQuery: raw → staging → intermediate → marts → Power BI
           <dataset>_meta.pipeline_execution_log (on-run-end do dbt)
         │
         ▼
-Cloud Monitoring: alerta por e-mail quando a execução do Workflow falha
+Cloud Logging + Cloud Monitoring: logs dos jobs e alerta por e-mail quando a
+execução do Workflow falha ou o job é interrompido
 ```
 
 | Peça | Escolha | Motivo |
 |---|---|---|
 | Execução | **Cloud Run Job** com a imagem do `Dockerfile` | Contêiner sem servidor, cobrado pelos segundos de execução. A mesma imagem roda no computador e no Google Cloud. |
-| Orquestração | **Cloud Workflows** | Três passos em sequência, com retentativa e parada no erro. Não precisa de um cluster sempre ligado. |
+| Orquestração | **Cloud Workflows** | Quatro passos em sequência, com retentativa e parada no erro. Não precisa de um cluster sempre ligado. |
+| Publicação | Atualização do modelo semântico do Power BI pela API, como último passo | Um `build` com erro pode deixar os marts parcialmente atualizados (os testes rodam depois de cada modelo ser gravado). Atualizar o painel só depois do `build` completo impede que ele mostre uma execução pela metade. |
 | Agendamento | **Cloud Scheduler** | Dispara o Workflow uma vez por dia. |
 | Autenticação na execução | Conta de serviço própria do job, **sem chave** | O `profiles.yml` usa o método `oauth`, que pega a credencial do ambiente. Papéis mínimos: BigQuery Data Editor nos datasets do projeto e BigQuery Job User. |
 | Autenticação no CI | **Workload Identity Federation** | O GitHub Actions troca o token OIDC da execução por uma credencial de curta duração. Substitui o segredo `GCP_SA_KEY` e acaba com a chave JSON guardada no GitHub. |
 | Histórico de execuções | `pipeline_execution_log` (macro no `on-run-end`) | Uma linha por nó: status, linhas, bytes, duração, job do BigQuery e mensagem. Fica no BigQuery, ao lado dos dados, e responde "quanto este modelo custa por dia" ou "desde quando este teste alerta". |
-| Alertas | **Cloud Monitoring** sobre as execuções do Workflow | Falha de execução vira alerta. Os alertas de qualidade (severidade `warn`) ficam no `pipeline_execution_log` e podem virar um segundo alerta quando passarem de um limite. |
+| Alertas | **Cloud Logging e Cloud Monitoring** sobre os jobs e o Workflow | Falha de execução vira alerta. Cobrem o que o `pipeline_execution_log` não vê: o registro é gravado no fim da execução (`on-run-end`), então um contêiner encerrado ou uma interrupção do ambiente não deixam linha na tabela, mas deixam log e falha no Workflow. Os alertas de qualidade (severidade `warn`) ficam no `pipeline_execution_log` e podem virar um segundo alerta quando passarem de um limite. |
 
 O que o pipeline já tem e continua valendo nessa arquitetura:
 
 - `dbt source freshness` com erro em 4 dias impede o `build` com fonte parada;
-- contracts e testes com severidade `error` param o build antes de gravar;
+- contracts são verificados antes de gravar: com falha, a tabela do modelo não
+  muda. Testes com severidade `error` rodam depois que o modelo foi gravado e
+  impedem os modelos seguintes, mas não desfazem a gravação; por isso a
+  publicação no Power BI é um passo separado, depois do `build`;
 - incremental por datas afetadas e carga bruta idempotente: reexecutar o
   Workflow inteiro é seguro;
 - `maximum_bytes_billed` de 10 GB e alerta de orçamento como travas de custo.
@@ -90,9 +97,14 @@ O que o pipeline já tem e continua valendo nessa arquitetura:
 
 - O runbook ([`docs/runbook.md`](../runbook.md)) cobre a operação manual de
   hoje e os mesmos diagnósticos servem para a execução agendada.
-- Implantar exige: Artifact Registry para a imagem, duas contas de serviço
+- Implantar exige: Artifact Registry para as imagens, duas contas de serviço
   (execução e CI), o pool de Workload Identity Federation ligado ao repositório
   e o canal de notificação do Monitoring.
+- O `Dockerfile` atual empacota só o dbt. A ingestão (`load_to_bigquery.py`,
+  `google-cloud-bigquery`) precisa de uma segunda imagem ou de um segundo
+  estágio na mesma imagem antes de virar o job "ingestao".
+- O CI ainda autentica com a chave JSON do segredo `GCP_SA_KEY`. A troca por
+  Workload Identity Federation está desenhada aqui, mas não implementada.
 - Com dados reais chegando, o primeiro passo seria o agendamento no GitHub
   Actions com Workload Identity Federation (custo zero), e a migração para
   Workflows quando houver mais de uma fonte ou dependência entre cargas.

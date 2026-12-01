@@ -372,6 +372,12 @@ Sem a variável `GCP_PROJECT`, o CI roda os testes do gerador e o `dbt parse`.
 - Histórico de vendas e ocupação da nossa empresa, para cruzar tarifa do mercado com demanda.
 - Tempo de reação: quanto tempo o concorrente leva para responder a uma mudança nossa.
 - Slim CI com `state:modified+` comparando com o manifesto da `main`.
+- Janela de testes pelas mesmas datas afetadas que o incremental reprocessou, em
+  vez dos últimos 14 dias a partir de hoje. Até lá, um backfill de datas antigas
+  pede `dbt test --vars '{test_window_days: null}'` (runbook).
+- Implantar a arquitetura agendada do ADR 0005: imagem da ingestão, Workload
+  Identity Federation no lugar do segredo `GCP_SA_KEY` do CI e atualização do
+  Power BI só depois de um `build` sem erro.
 - Captura de mudanças (CDC) a partir do banco de origem, em vez de arquivos.
 - Power BI lendo a camada semântica diretamente, sem repetir as fórmulas em DAX.
 - Cobertura real da curva de antecedência por saída (`days_captured` e

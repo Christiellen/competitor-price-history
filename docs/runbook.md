@@ -37,7 +37,8 @@ dbt build --full-refresh
 ```
 
 Recria todas as tabelas a partir do `raw`. Com 180 dias leva cerca de 1,5 min;
-os cinco modelos principais processam cerca de 1 GiB, mais os testes. Use quando mudar a lógica de um incremental,
+os cinco modelos principais processam cerca de 1 GiB, mais os testes. Use
+quando mudar a lógica de um incremental,
 o grão de uma tabela ou depois de uma correção retroativa de cadastro (seção 2).
 
 ### Conferir o que rodou
@@ -63,15 +64,20 @@ order by status != 'success' desc, bytes_processed desc;
 Para não gravar (um teste local, por exemplo):
 `dbt build --vars '{log_pipeline_executions: false}'`.
 
+Limite: o registro é gravado no fim da execução (`on-run-end`). Se o processo
+for interrompido (contêiner encerrado, máquina desligada, perda de conexão), a
+execução não aparece na tabela. Na arquitetura agendada, isso fica com o Cloud
+Logging e o alerta de falha do Workflow ([ADR 0005](adr/0005-arquitetura-operacional.md)).
+
 ## 2. Reprocessamento
 
 | Situação | O que fazer |
 |---|---|
 | Capturas chegaram com até 3 dias de atraso | Nada: o `lookback_days` (3) já cobre. |
-| Um dia de ingestão foi recarregado há mais de 3 dias | Recarregue a partição e aumente a janela: `dbt build --select fct_fare_capture+ --vars '{lookback_days: 10}'`. A janela conta a partir da maior data de ingestão já processada; use dias suficientes para alcançar o dia recarregado. |
+| Um dia de ingestão foi recarregado há mais de 3 dias | Recarregue a partição e aumente a janela: `dbt build --select fct_fare_capture+ --vars '{lookback_days: 10}'`. A janela conta a partir da maior data de ingestão já processada; use dias suficientes para alcançar o dia recarregado. Se o dia for mais antigo que a janela de testes (14 dias), rode também os testes completos (seção 3). |
 | Mudou a lógica de um modelo incremental | `dbt build --select nome_do_modelo+ --full-refresh`. O `+` reconstrói também o que depende dele. |
 | Correção retroativa de cadastro (rota, empresa) | `dbt build --select snap_routes+ snap_competitors+ --full-refresh`. O snapshot diário é incremental e só aplica a versão nova às datas antigas com `--full-refresh` ([ADR 0004](adr/0004-historico-de-cadastros.md)). |
-| Um concorrente reenviou um período inteiro | Recarregue os dias com `load_to_bigquery.py --start ... --end ...` e rode o incremental com `lookback_days` cobrindo o período. |
+| Um concorrente reenviou um período inteiro | Recarregue os dias com `load_to_bigquery.py --start ... --end ...` e rode o incremental com `lookback_days` cobrindo o período. Depois, rode os testes completos (seção 3). |
 | Dúvida sobre o que um comando vai rodar | `dbt ls --select <seleção>` antes do `build`. |
 
 A carga bruta é idempotente: rodar o `load_to_bigquery.py` de novo para o mesmo
@@ -84,8 +90,11 @@ dia substitui a partição em vez de duplicar.
 Mensagem: *"This model has an enforced contract that failed"*. Vale para
 `fct_fare_capture` e `agg_fare_curve`.
 
-- O dbt para **antes** de gravar: a tabela continua com a versão anterior e os
-  modelos seguintes ficam como `skipped`. O painel não recebe dado quebrado.
+- O contract é verificado **antes** de gravar: a tabela daquele modelo continua
+  com a versão anterior e os modelos seguintes ficam como `skipped`.
+- Os modelos anteriores na linhagem que já rodaram ficam atualizados. Por isso o
+  painel só deve ser atualizado depois de um `build` sem erro (seção 3, "O que
+  uma falha deixa para trás").
 - A mensagem lista a coluna e o tipo esperado x o recebido.
 - Causa mais comum: mudança na origem (coluna renomeada, tipo diferente). Confira
   o teste `raw_price_captures_has_expected_columns`, que falha junto se a
@@ -137,15 +146,36 @@ dbt test --select nome_do_teste --store-failures
 
 As linhas ficam no dataset `dev_dbt_test__audit`.
 
+### O que uma falha deixa para trás
+
+Contracts e testes protegem coisas diferentes:
+
+- **Contract:** valida a estrutura (nomes, tipos e not null) **antes** de gravar.
+  Se falha, a tabela daquele modelo não muda.
+- **Teste de dados:** roda **depois** que o modelo foi gravado. Se falha com
+  severidade `error`, os modelos seguintes ficam como `skipped`, mas a tabela
+  testada já está atualizada com o dado reprovado.
+
+Um `build` com erro pode deixar a camada de marts parcialmente atualizada. O
+painel do Power BI importa os dados, então só deve ser atualizado depois de um
+`build` sem erro. Hoje a atualização é manual; na arquitetura agendada, ela vira
+o último passo do Workflow e só roda se o `build` passou
+([ADR 0005](adr/0005-arquitetura-operacional.md)).
+
 ### Verificação completa dos testes
 
 Nas cargas incrementais, os testes de unicidade das fatos e o de variação
-extrema olham só os últimos 14 dias. Para testar as tabelas inteiras sem
-reconstruir nada:
+extrema olham só os últimos 14 dias, contados da data de hoje. Uma recarga ou um
+reenvio com capturas mais antigas que isso reconstrói as partições antigas, mas
+essas partições ficam fora da janela. Depois de um backfill ou de uma recarga
+antiga, teste as tabelas inteiras sem reconstruir nada:
 
 ```bash
 dbt test --vars '{test_window_days: null}'
 ```
+
+A evolução seria usar nos testes as mesmas datas afetadas que o incremental
+reprocessou, em vez de uma janela fixa a partir de hoje.
 
 ## 4. Os 3 alertas esperados
 

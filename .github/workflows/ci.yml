@@ -90,7 +90,8 @@ jobs:
       - name: Rodar os incrementais de novo
         # a segunda execução passa pelo caminho is_incremental() e reescreve só
         # as partições afetadas; os testes confirmam que o grão continua único
-        run: dbt build --select fct_fare_capture+ --fail-fast
+        # sem janela de testes: valida o histórico inteiro depois do reprocessamento
+        run: "dbt build --select fct_fare_capture+ --fail-fast --vars '{test_window_days: null}'"
 
       - name: Apagar datasets temporários
         if: always()
