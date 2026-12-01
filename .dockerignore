@@ -1,0 +1,7 @@
+# só a pasta dbt/ entra na imagem
+*
+!dbt/
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+dbt/.user.yml

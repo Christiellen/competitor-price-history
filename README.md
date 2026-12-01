@@ -229,7 +229,22 @@ que não chegou ou um reenvio em massa, que passam por todos os outros testes.
   dos testes.
 - [`docs/adr/`](docs/adr/): decisões de arquitetura (partição da fato de
   capturas, métricas na camada semântica, intervalos semiabertos, histórico de
-  cadastros).
+  cadastros, arquitetura operacional).
+
+## Operação
+
+- **[Runbook](docs/runbook.md):** carga diária e completa, reprocessamento de um
+  período, o que fazer quando um contract ou o teste de volume falha, os 3
+  alertas esperados e como conferir os custos.
+- **Registro de execuções:** um hook `on-run-end` grava cada nó executado
+  (status, linhas, bytes, duração, job do BigQuery e mensagem) em
+  `<dataset>_meta.pipeline_execution_log`, particionada pela data da execução.
+- **Contêiner:** o `Dockerfile` empacota o dbt-bigquery e o projeto; a mesma
+  imagem roda no computador e seria o Cloud Run Job da arquitetura agendada.
+- **[ADR 0005](docs/adr/0005-arquitetura-operacional.md):** desenho de produção
+  com Cloud Scheduler, Cloud Workflows, Cloud Run Job, Workload Identity
+  Federation e Cloud Monitoring, e por que ele não está implantado: os dados são
+  sintéticos e não há fonte nova chegando todo dia.
 
 ## Execução no BigQuery
 
@@ -372,7 +387,8 @@ competitor-price-history/
 │   │   └── marts/{_semantic,_exposures}.yml, _docs.md
 │   ├── snapshots/_snapshots.yml
 │   ├── seeds/service_class_map.csv
-│   ├── macros/{incremental_dates,antecedence_band,scd2_history,departure_key}.sql
+│   ├── macros/{incremental_dates,antecedence_band,scd2_history,departure_key,
+│   │           log_pipeline_execution}.sql
 │   ├── tests/generic/{volume_vs_baseline,has_expected_columns}.sql
 │   ├── tests/
 │   ├── analyses/
@@ -381,12 +397,14 @@ competitor-price-history/
 ├── docs/
 │   ├── ai-context.md
 │   ├── convencoes-modelagem.md
+│   ├── runbook.md
 │   └── adr/
 ├── powerbi/
 │   ├── painel-tarifas/        (projeto .pbip: relatório e modelo semântico em texto)
 │   ├── README.md
 │   ├── medidas.dax
 │   └── tema-precos.json
+├── Dockerfile                 (imagem de execução do dbt)
 └── .github/workflows/ci.yml
 ```
 
