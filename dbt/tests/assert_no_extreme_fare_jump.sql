@@ -14,3 +14,8 @@ select
     pct_change
 from {{ ref('int_fare_changes') }}
 where abs(pct_change) > {{ var('price_jump_threshold') }}
+    -- janela das cargas incrementais (macros/test_window.sql); departure_date
+    -- entra porque está na partição da janela da int_fare_changes e o filtro
+    -- chega à fato, reduzindo a leitura
+    and {{ test_window_predicate('capture_date') }}
+    and {{ test_window_predicate('departure_date') }}

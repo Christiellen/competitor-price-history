@@ -83,8 +83,9 @@ jobs:
 
       - name: dbt build (modelos + testes)
         # carga completa em dataset isolado: valida SQL, incremental e testes
-        # contra os dados reais do dataset raw
-        run: dbt build --fail-fast
+        # contra os dados reais do dataset raw; test_window_days: null faz os
+        # testes lerem as tabelas inteiras (macros/test_window.sql)
+        run: "dbt build --fail-fast --vars '{test_window_days: null}'"
 
       - name: Rodar os incrementais de novo
         # a segunda execução passa pelo caminho is_incremental() e reescreve só

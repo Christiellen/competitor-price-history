@@ -24,6 +24,9 @@ vars:
   price_jump_threshold: 0.5
   # grava cada execução em <dataset>_meta.pipeline_execution_log (on-run-end)
   log_pipeline_executions: true
+  # testes pesados olham só os últimos N dias nas cargas incrementais;
+  # --full-refresh ou test_window_days: null testam a tabela inteira
+  test_window_days: 14
 
 on-run-end:
   - "{% do log_pipeline_execution(results) %}"

@@ -282,6 +282,13 @@ porque as datas afetadas continuam sendo poucas enquanto a tabela aumenta.
   inteiro sem querer.
 - `maximum_bytes_billed` de 10 GB em todos os targets do dbt (`dbt/profiles.yml`).
 - O Power BI lê a curva agregada, não a fato de capturas.
+- **Janela de testes:** o `pipeline_execution_log` mostrou que, numa carga
+  incremental, os testes processavam 832 MiB e os modelos 116 MiB, porque os
+  testes liam as tabelas inteiras. Os quatro testes mais pesados (unicidade das
+  fatos e variação extrema de tarifa) passaram a olhar só os últimos 14 dias nas
+  cargas incrementais, e os testes caíram de 832 para 443 MiB (-47%) por
+  execução. A carga completa e o CI continuam testando tudo
+  (`dbt/macros/test_window.sql`).
 
 `dbt/analyses/custo_particao_cluster.sql` traz as consultas para medir o efeito
 da partição e do cluster (fato inteira x uma semana de captura x uma semana com
@@ -388,7 +395,7 @@ competitor-price-history/
 │   ├── snapshots/_snapshots.yml
 │   ├── seeds/service_class_map.csv
 │   ├── macros/{incremental_dates,antecedence_band,scd2_history,departure_key,
-│   │           log_pipeline_execution}.sql
+│   │           log_pipeline_execution,test_window}.sql
 │   ├── tests/generic/{volume_vs_baseline,has_expected_columns}.sql
 │   ├── tests/
 │   ├── analyses/

@@ -35,6 +35,8 @@ models:
       - dbt_utils.unique_combination_of_columns:
           arguments:
             combination_of_columns: [competitor_id, origin_name, destination_name, departure_at, service_class_label, captured_at]
+          config:
+            where: "capture_date >= __test_window_start__"   # macros/test_window.sql
       - dbt_utils.expression_is_true:
           name: no_capture_after_departure
           arguments:
@@ -61,7 +63,10 @@ models:
       - name: capture_key
         data_type: string
         constraints: [{type: not_null}]
-        data_tests: [unique]
+        data_tests:
+          - unique:
+              config:
+                where: "capture_date >= __test_window_start__"
       - name: competitor_id
         data_type: int64
         constraints: [{type: not_null}]
@@ -153,6 +158,8 @@ models:
       - dbt_utils.unique_combination_of_columns:
           arguments:
             combination_of_columns: [competitor_id, route_id, class_code, departure_at, capture_date]
+          config:
+            where: "capture_date >= __test_window_start__"   # macros/test_window.sql
     columns:
       - name: route_id
         data_tests:

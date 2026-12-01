@@ -137,6 +137,16 @@ dbt test --select nome_do_teste --store-failures
 
 As linhas ficam no dataset `dev_dbt_test__audit`.
 
+### Verificação completa dos testes
+
+Nas cargas incrementais, os testes de unicidade das fatos e o de variação
+extrema olham só os últimos 14 dias. Para testar as tabelas inteiras sem
+reconstruir nada:
+
+```bash
+dbt test --vars '{test_window_days: null}'
+```
+
 ## 4. Os 3 alertas esperados
 
 | Teste | Linhas | Por que é esperado |
@@ -177,11 +187,17 @@ order by 1 desc;
 ```
 
 O nível gratuito do BigQuery é de 1 TiB de consulta por mês. Medido no
-`pipeline_execution_log`, um `dbt build --select fct_fare_capture+` incremental
-processa cerca de 950 MiB: 116 MiB nos modelos e 832 MiB nos testes. Os testes
-leem as tabelas inteiras, então custam mais que a própria carga incremental; os
-quatro maiores (unicidade da `fct_fare_capture` e do snapshot diário e
-`assert_no_extreme_fare_jump`) somam 458 MiB. O valor cobrado de
+`pipeline_execution_log`, antes da janela de testes, um
+`dbt build --select fct_fare_capture+` incremental processava cerca de 950 MiB:
+116 MiB nos modelos e 832 MiB nos testes, porque os testes liam as tabelas
+inteiras. Os quatro maiores (unicidade da `fct_fare_capture` e do snapshot
+diário e `assert_no_extreme_fare_jump`) somavam 458 MiB e agora olham só os
+últimos `test_window_days` dias (14) nas cargas incrementais
+(`dbt/macros/test_window.sql`). Com a janela, os testes caíram para 443 MiB
+por execução incremental (-47%); o que sobra vem dos testes que ainda leem as
+tabelas inteiras (relacionamentos, not null e expressões por linha), que podem
+receber a mesma janela se o custo crescer. A carga completa (`--full-refresh`) e
+o CI continuam testando as tabelas inteiras. O valor cobrado de
 fato aparece em **Faturamento > Relatórios**, filtrando pelo projeto.
 
 Referência de bytes por modelo (carga completa x incremental): seção
